@@ -6,7 +6,7 @@ An independent Year 7 tutorial for practising Canvas skills in a fictional Queen
 
 ## In the classroom
 
-Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Each activity includes a demonstration with pause and manual steps, guided practice, a challenge and a knowledge check. Use **Show hint** for guidance or **Reset lab** to retry. Completed challenges and knowledge checks in the initial skills check count towards Essentials.
+Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Each skill opens in **Let me try**, including replays. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. Practice earns 30 XP, the challenge earns 30 XP and the knowledge check earns 10 XP. Students returning partway through a skill can resume the challenge or knowledge check from the coach. Completed challenges and knowledge checks in the initial skills check count towards Essentials.
 
 | Pathway | Skills | Focus |
 | --- | ---: | --- |

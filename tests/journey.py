@@ -32,15 +32,19 @@ with sync_playwright() as pw:
         print('Skill',num,flush=True)
         click('tab'+str(0 if num<=12 else 1 if num<=24 else 2))
         click('start'+str(num))
-        while not page.evaluate('lab.finished'):
-            click('advance')
-        click('stage1')
+        assert 'Let me try' in page.locator('.stageRow .now').inner_text()
+        assert page.locator('.coach [data-a=demo]').is_visible()
+        assert not page.locator('.spot').count()
         do_task()
+        assert page.evaluate('xp()') == (num-1)*70+30
         click('stage2')
         do_task()
         click('stage3')
         page.locator('.option').filter(has_text=page.evaluate('skill().answers[0]')).first.click()
         assert page.evaluate('lab.passed')
+        click('skills')
+        click('start'+str(num))
+        assert page.evaluate('lab.stage') == 1
         click('skills')
     page.reload()
     assert page.evaluate('[total(),xp(),coins()]')==[30,2100,300]

@@ -272,7 +272,7 @@ function diagnostic() {
 const tests = [3, 6, 10, 12];
 const skill = () => lessons[lab.variant][lab.id - 1];
 const target = () => skill().steps[lab.step];
-function start(id, stage, test = null) {
+function start(id, stage = 1, test = null, practice = null) {
   clearTimeout(autoTimer);
   stopReading();
   if (id && !unlocked(pathOf(id))) {
@@ -289,16 +289,6 @@ function start(id, stage, test = null) {
     profile.last = id;
     save();
   }
-  if (stage == null)
-    stage = done(id)
-      ? 0
-      : progress(id).includes(2)
-        ? 3
-        : progress(id).includes(1)
-          ? 2
-          : progress(id).includes(0)
-            ? 1
-            : 0;
   const variant = stage >= 2 ? 1 : 0;
   lab = {
     id,
@@ -306,7 +296,8 @@ function start(id, stage, test = null) {
     test,
     variant,
     step: 0,
-    playing: false,
+    practice,
+    playing: !!practice,
     hint: false,
     finished: false,
     wrong: "",
@@ -324,7 +315,8 @@ function markStage(i) {
 function finish() {
   lab.finished = true;
   lab.playing = false;
-  if (lab.test === null) {
+  // Keep the original progress keys. The first 30 XP now come from practice alone.
+  if (lab.test === null && lab.stage > 0) {
     for (let part = 0; part <= lab.stage; part++) markStage(part);
     save();
   }
@@ -341,7 +333,7 @@ function renderLab() {
   const { id, test, stage, step, finished, hint, playing } = lab;
   const free = !id;
   app.innerHTML = `<header class="labBar"><div class="bar">${brand()}${btn(free ? "home" : "skills", ico("ArrowLeft", 16) + (free ? "Home" : "Skills"), "back")}<div class="actions"><small>${saved ? ico("CircleCheck", 15) + " Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward")}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
- <main class="lab ${free ? "free" : ""}">${free ? `<div class="between"><div><h2>Practice QLearn</h2><p>Explore a fictional school. Use made-up details. Nothing is sent or graded.</p></div>${btn("restart", ico("RotateCcw") + "Reset school", "secondary")}</div>` : `<div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${test !== null ? `Skills check · ${test + 1} of 4` : stages.map((s, i) => `<span class="${stage === i ? "now" : ""}">${progress(id).includes(i) ? ico("Check", 14) : i + 1} ${s}</span>`).join("")}</div></div>`}
+ <main class="lab ${free ? "free" : ""}">${free ? `<div class="between"><div><h2>Practice QLearn</h2><p>Explore a fictional school. Use made-up details. Nothing is sent or graded.</p></div>${btn("restart", ico("RotateCcw") + "Reset school", "secondary")}</div>` : `<div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${test !== null ? `Skills check · ${test + 1} of 4` : stage === 0 ? '<span class="now">Optional demo</span>' : [1, 2, 3].map((i) => `<span class="${stage === i ? "now" : ""}">${progress(id).includes(i) ? ico("Check", 14) : i} ${stages[i]}</span>`).join("")}</div></div>`}
  ${stage === 3 ? knowledge() : `<div class="workspace">${frame()}${free ? "" : coach()}</div>`}</main>`;
   if (free || stage === 3) return;
   if (finished) {
@@ -402,12 +394,20 @@ function coach() {
   const l = skill(),
     demo = stage === 0,
     guide = stage === 1;
-  const cta = stage === 2 ? "Knowledge check" : stages[stage + 1];
-  return `<aside class="coach t${pathOf(lab.id)}"><div class="between"><strong>${test !== null ? "Skills check" : stages[stage]}</strong><small>${points[stage]} XP</small></div>
+  const cta = stages[stage + 1];
+  const earned = progress(lab.id);
+  const resume =
+    guide && !done(lab.id) && earned.includes(1)
+      ? earned.includes(2)
+        ? 3
+        : 2
+      : null;
+  const credit = guide ? points[0] + points[1] : points[stage];
+  return `<aside class="coach t${pathOf(lab.id)}"><div class="between"><strong>${test !== null ? "Skills check" : stages[stage]}</strong><small>${demo ? "Optional" : credit + " XP"}</small></div>
  <div class="meter"><div style="width:${(100 * step) / l.steps.length}%"></div></div>
  ${
    finished
-     ? `<div class="end">${art()}<h2>${demo ? "Demo complete" : guide ? "Great practice!" : "Challenge complete!"}</h2><p>${demo ? "Now try the same task with Pip’s guidance." : guide ? "Try a fresh example without the step-by-step instructions." : "One last question to finish this skill."}</p>${btn("stage" + (stage + 1), cta + nextArrow, "primary")}${btn("restart", "Replay " + ico("RotateCcw", 16), "link")}</div>`
+     ? `<div class="end">${art()}<h2>${demo ? "Demo complete" : guide ? "Great practice!" : "Challenge complete!"}</h2><p>${demo ? "Return to your task right where you left off." : guide ? "Try a fresh example without the step-by-step instructions." : "One last question to finish this skill."}</p>${btn("stage" + (stage + 1), cta + nextArrow, "primary")}${btn("restart", "Replay " + ico("RotateCcw", 16), "link")}</div>`
      : `
  <div class="coachText" aria-live="polite"><small>Step ${step + 1} of ${l.steps.length}</small>
  <h3>${demo ? "Watch Pip" : guide ? "Your turn" : "Your mission"}</h3>
@@ -415,8 +415,9 @@ function coach() {
  ${demo && target().value ? note("Example · " + Object.values(target().value).map(esc).join(" / ")) : ""}
  ${hint ? note((guide ? "Look for the highlighted control. " : target().hint + " ") + (target().value ? "Try “" + Object.values(target().value).join(" / ") + "”" : "")) : ""}
  ${wrong ? note(wrong, "warn") : ""}</div>
- <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : step ? "Resume demo" : "Play demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("test" + (test + 1), "Skip this task " + nextArrow, "pale")}${guide ? btn("show", ico("Eye") + "Show me", "secondary") : ""}`}
- ${btn("restart", ico("RotateCcw", 15) + "Reset lab", "link")}</div>`
+ <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : "Resume demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("test" + (test + 1), "Skip this task " + nextArrow, "pale")}${guide ? btn("show", ico("Eye") + "Show me", "secondary") + btn("demo", ico("Play") + "Watch demo", "secondary") : ""}`}
+ ${resume ? btn("stage" + resume, "Resume " + stages[resume].toLowerCase() + nextArrow, "pale") : ""}
+ ${btn("restart", ico("RotateCcw", 15) + (demo ? "Restart demo" : "Reset lab"), "link")}</div>`
  }</aside>`;
 }
 function knowledge() {
@@ -454,7 +455,7 @@ function act(k, auto = false) {
     return;
   }
   if (lab.stage === 0 && !auto) {
-    toast("Choose Play demo, Next step or Let me try.");
+    toast("Choose Let me try to return to your task.");
     return;
   }
   if (lab.detour) {
@@ -572,7 +573,11 @@ function handle(k) {
     return;
   }
   if (k.startsWith("stage")) {
-    start(lab.id, i, lab.test);
+    if (i === 1 && lab.practice) {
+      stopReading();
+      ({ lab, sim } = lab.practice);
+      renderLab();
+    } else start(lab.id, i, lab.test);
     return;
   }
   if (k.startsWith("answer")) {
@@ -638,7 +643,7 @@ function handle(k) {
     case "help":
       popup(
         "How it works",
-        "<p>Choose an Essentials skill. Watch a demonstration, practise with hints and complete a challenge and a knowledge check. A full skill earns 70 XP and 10 coins. Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The skills check lets you demonstrate four Essentials skills directly.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
+        "<p>Choose an Essentials skill. Start in Let me try. Use the side panel for a hint, help with one step or an optional demo. Then complete the challenge and knowledge check. A full skill earns 70 XP and 10 coins. Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The skills check lets you demonstrate four Essentials skills directly.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
         btn("close", "Got it", "primary"),
       );
       break;
@@ -648,8 +653,12 @@ function handle(k) {
     case "free":
       start(0, 0);
       break;
+    case "demo":
+      // The walkthrough has its own simulator so it cannot overwrite student work.
+      start(lab.id, 0, null, { lab, sim });
+      break;
     case "restart":
-      start(lab.id, lab.stage, lab.test);
+      start(lab.id, lab.stage, lab.test, lab.practice);
       break;
     case "play":
       lab.playing = !lab.playing;

@@ -16,13 +16,20 @@ with sync_playwright() as pw:
         for key in keys:
             page.locator(f'[data-a="{key}"],[data-s="{key}"]').first.click()
 
-    actions('start1', 'play')
+    actions('start1', 'course0', 'demo')
+    assert page.evaluate('lab.playing')
     page.wait_for_selector('[data-s="modules"]',timeout=5000)
-    actions('play','stage1','course1','undo')
+    actions('play','stage1')
+    assert page.evaluate('[lab.stage,lab.step,sim.page]') == [1,1,'home']
+    actions('restart','demo','play','advance','advance','advance')
+    assert page.evaluate('xp()') == 0
+    actions('stage1','course1','undo')
     assert page.evaluate('lab.step')==0
     actions('hint')
     assert page.locator('[data-s="course0"].spot').count()==1
-    actions('course0','dash','todo','stage2','course1','dash','todo','stage3','answer0')
+    actions('course0','dash','todo','home','start1')
+    assert page.evaluate('lab.stage') == 1
+    actions('stage2','course1','dash','todo','stage3','answer0')
     assert page.locator('.miss').is_visible()
     actions('answer2','skills','diagnostic','test0','courses','all','course4','stage3','answer1','test1','test2','test3','test4','close')
     assert page.evaluate('[total(),xp()]')==[2,140]
