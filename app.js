@@ -24,6 +24,10 @@ const key = "qlearn-quest-v1";
 function blank() {
   return {
     progress: {},
+    supported: {},
+    pending: {},
+    ready: {},
+    advance: {},
     last: 1,
     sound: true,
     contrast: false,
@@ -35,7 +39,22 @@ function blank() {
 let profile = blank(),
   saved = true;
 try {
-  Object.assign(profile, JSON.parse(localStorage.getItem(key)) || {});
+  const prior = JSON.parse(localStorage.getItem(key));
+  Object.assign(profile, prior || {});
+  // Preserve partial XP from the original 70-point scale as an advance.
+  if (prior && !prior.advance) {
+    for (const [id, parts] of Object.entries(profile.progress)) {
+      if (!parts.includes(3)) {
+        profile.advance[id] = parts.reduce(
+          (n, i) => n + [10, 20, 30, 10][i],
+          0,
+        );
+        if (parts.includes(2)) profile.ready[id] = 1;
+        else if (parts.includes(1)) profile.ready[id] = 0;
+      }
+    }
+    save();
+  }
 } catch {
   saved = false;
 }
@@ -54,8 +73,9 @@ function save() {
     toast("Storage is unavailable. Progress will only last until you leave.");
   }
 }
-const stages = ["Demonstration", "Let me try", "Challenge", "Knowledge check"],
-  points = [10, 20, 30, 10];
+const stages = ["Demonstration", "Let me try", "Challenge", "Knowledge check"];
+const practiceXP = 25,
+  independentXP = 100;
 const progress = (id) => profile.progress[id] || [];
 const done = (id) => progress(id).includes(3);
 const ids = (t) =>
@@ -64,11 +84,28 @@ const count = (t) => ids(t).filter(done).length;
 const complete = (t) => count(t) === ids(t).length;
 const unlocked = (t) => !t || complete(t - 1);
 const total = () => count(0) + count(1) + count(2);
-const xp = () =>
-  Object.values(profile.progress).reduce(
-    (sum, a) => sum + a.reduce((s, i) => s + points[i], 0),
-    0,
-  );
+const skillXP = (id) =>
+  (done(id) ? independentXP : profile.advance[id] || 0) +
+  (profile.supported[id] ? practiceXP : 0);
+const xp = () => lessons[0].reduce((sum, _, i) => sum + skillXP(i + 1), 0);
+const pending = (id) => profile.pending[id] || [];
+const statusLabel = (id) =>
+  done(id)
+    ? "Independent"
+    : pending(id).length
+      ? "With support"
+      : profile.ready[id] != null
+        ? "Check ready"
+        : progress(id).length
+          ? "In progress"
+          : "Still to try";
+const scoringText =
+  "Earn 100 XP and 20 coins for demonstrating a skill independently and passing its knowledge check. If you use help, finish practice for 25 XP and 5 coins, then retry just those steps on your own. Each reward is paid once.";
+function payout(amount) {
+  return amount
+    ? `<div class="payout" role="status"><span>${ico("Zap", 20)} +${amount} XP</span><span><i>★</i> +${amount / 5} coins</span></div>`
+    : "";
+}
 const nextId = () => lessons[0].findIndex((_, i) => !done(i + 1)) + 1;
 const shop = [
   ["Lilac trail", 0, "#efebff", "#d7cdff"],
@@ -79,7 +116,7 @@ const shop = [
   ["Golden hour", 90, "#fff5ce", "#ffe07f"],
 ];
 const coins = () =>
-  total() * 10 - profile.bought.reduce((sum, i) => sum + shop[i][1], 0);
+  xp() / 5 - profile.bought.reduce((sum, i) => sum + shop[i][1], 0);
 const brand = () =>
   btn(
     "home",
@@ -183,7 +220,7 @@ function render() {
  <footer class="between"><span>${ico("Monitor", 16)} ${saved ? "Progress saves automatically. Use the same device and browser profile next time." : "Storage unavailable. Progress is temporary."}</span>${btn("help", "How it works " + ico("CircleHelp", 16), "link")}</footer></main>`;
 }
 function homePage() {
-  const resume = xp() && nextId();
+  const resume = (xp() || progress(profile.last).length) && nextId();
   const next =
     !done(profile.last) && unlocked(pathOf(profile.last))
       ? profile.last
@@ -207,7 +244,7 @@ function skillPage() {
        locked = !open;
      return btn(
        "start" + id,
-       `<span class="between"><span class="skillArt">${art(id % 3 === 0 ? "map" : "pip")}<i>${ico(l.icon, 17)}</i></span><small>${locked ? ico("Lock", 14) + " Locked" : done(id) ? ico("Check", 15) + " Complete" : Math.ceil(l.steps.length * 0.48 + 1) + " min"}</small></span>
+       `<span class="between"><span class="skillArt">${art(id % 3 === 0 ? "map" : "pip")}<i>${ico(l.icon, 17)}</i></span><small>${locked ? ico("Lock", 14) + " Locked" : done(id) ? ico("Check", 15) + " Independent" : pending(id).length ? pending(id).length + " to retry" : profile.ready[id] != null ? "Check ready" : Math.ceil(l.steps.length * 0.48 + 1) + " min"}</small></span>
  <b>${l.title}</b><span class="sub">${l.description}</span><span class="link">${locked ? "Preview" : done(id) ? "Practise again" : progress(id).length ? "Continue" : "Open skill"} ${nextArrow}</span>`,
        "card skill t" + tab,
      );
@@ -229,10 +266,21 @@ function achievementsPage() {
        `<div class="card pathHead"><span class="milestone ${earned ? "earned" : ""}">${ico(icon, 30)}</span><span><b>${title}</b><span class="sub">${text}</span></span>${ico(earned ? "CircleCheck" : "Lock")}</div>`,
    )
    .join("")}</div>
- <h2 class="heading">Skill record</h2>${lessons[0].map((l, i) => `<div class="record">${ico(done(i + 1) ? "CircleCheck" : "Circle")} ${l.title}<small>${progress(i + 1).reduce((a, s) => a + points[s], 0)} / 70 XP</small></div>`).join("")}`;
+ <h2 class="heading">My skills passport</h2><p>${scoringText}</p>
+ <div class="grid passport">${paths
+   .map(
+     ([name], t) =>
+       `<section class="card t${t}"><h3>${badge(t)} QLearn ${name}</h3>${ids(t)
+         .map(
+           (id) =>
+             `<div class="record"><span>${lessons[0][id - 1].title}</span><small class="${done(id) ? "passed" : pending(id).length ? "supported" : ""}">${statusLabel(id)}<br>${skillXP(id)} XP</small></div>`,
+         )
+         .join("")}</section>`,
+   )
+   .join("")}</div>`;
 }
 function shopPage() {
-  return `<h2>Home themes</h2><p>Earn 10 coins for each new skill you complete. Choose a background for Pip.</p><div class="grid">${shop.map(([n, cost, bg, halo], i) => `<section class="card theme"><div style="background:radial-gradient(circle,${halo} 0 56px,${bg} 57px)">${art()}</div><b>${n}</b>${btn("buy" + i, i === profile.theme ? "Equipped " + ico("Check") : !i || profile.bought.includes(i) ? "Equip" : "Buy · " + cost + " coins", "pale", i === profile.theme ? "disabled" : "")}</section>`).join("")}</div>`;
+  return `<h2>Home themes</h2><p>Earn one coin for every 5 XP. Choose a background for Pip.</p><div class="grid">${shop.map(([n, cost, bg, halo], i) => `<section class="card theme"><div style="background:radial-gradient(circle,${halo} 0 56px,${bg} 57px)">${art()}</div><b>${n}</b>${btn("buy" + i, i === profile.theme ? "Equipped " + ico("Check") : !i || profile.bought.includes(i) ? "Equip" : "Buy · " + cost + " coins", "pale", i === profile.theme ? "disabled" : "")}</section>`).join("")}</div>`;
 }
 function navigate(to) {
   clearTimeout(autoTimer);
@@ -289,12 +337,23 @@ function start(id, stage = 1, test = null, practice = null) {
     profile.last = id;
     save();
   }
-  const variant = stage >= 2 ? 1 : 0;
+  const review = stage === 2 && test === null && pending(id).length > 0;
+  const variant =
+    stage === 3
+      ? test === null
+        ? (profile.ready[id] ?? 0)
+        : 1
+      : stage === 2
+        ? 1
+        : 0;
   lab = {
     id,
     stage,
     test,
     variant,
+    helped: new Set(),
+    review,
+    reviewCount: review ? pending(id).length : 0,
     step: 0,
     practice,
     playing: !!practice,
@@ -304,6 +363,7 @@ function start(id, stage = 1, test = null, practice = null) {
     passed: false,
   };
   sim = school(id, variant);
+  if (review) prepareCheck();
   document.title = (id ? skill().title : "Practice QLearn") + " · QLearn Quest";
   renderLab();
   window.scrollTo(0, 0);
@@ -312,15 +372,73 @@ function markStage(i) {
   const list = (profile.progress[lab.id] ??= []);
   if (!list.includes(i)) list.push(i);
 }
+// Rebuild a task from fictional examples. No typed student work enters storage.
+function prepareCheck() {
+  const { index, variant } = pending(lab.id)[0];
+  lab.variant = variant;
+  lab.step = index;
+  lab.hint = false;
+  lab.wrong = "";
+  lab.detour = null;
+  lab.helped.clear();
+  sim = school(lab.id, variant);
+  for (const step of skill().steps.slice(0, index)) {
+    if (step.value) Object.assign(sim.draft, step.value);
+    simulate(step.key);
+  }
+}
+function checkStep() {
+  const queue = pending(lab.id);
+  const item = queue.shift();
+  if (lab.helped.has(lab.step)) {
+    queue.push({ index: item.index, variant: 1 - item.variant });
+    toast("Good practice! Try that step again on your own.");
+  }
+  if (queue.length) {
+    prepareCheck();
+    save();
+  } else {
+    delete profile.pending[lab.id];
+    lab.step = skill().steps.length;
+    finish();
+  }
+}
 function finish() {
   lab.finished = true;
   lab.playing = false;
-  // Keep the original progress keys. The first 30 XP now come from practice alone.
+  lab.reward = 0;
   if (lab.test === null && lab.stage > 0) {
-    for (let part = 0; part <= lab.stage; part++) markStage(part);
+    const id = lab.id,
+      before = xp();
+    markStage(lab.stage);
+    if (lab.helped.size && !lab.review && !done(id)) {
+      profile.supported[id] = true;
+      profile.pending[id] = [...lab.helped]
+        .sort((a, b) => a - b)
+        .map((index) => ({ index, variant: 1 - lab.variant }));
+      // Questions about the original announcement or deadline must still
+      // match the full example even if a retry uses the other subject.
+      profile.ready[id] = lab.variant;
+    } else {
+      delete profile.pending[id];
+      if (!lab.review) profile.ready[id] = lab.variant;
+    }
+    lab.reward = xp() - before;
     save();
   }
   chime();
+}
+function stageBar() {
+  const { id, stage, test } = lab;
+  if (test !== null) return `Skills check · ${test + 1} of 4`;
+  if (!stage) return '<span class="now">Optional demo</span>';
+  const order = stage === 2 || pending(id).length ? [1, 2, 3] : [1, 3];
+  return order
+    .map(
+      (n, i) =>
+        `<span class="${stage === n ? "now" : ""}">${n === stage ? i + 1 : progress(id).includes(n) ? ico("Check", 14) : i + 1} ${n === 2 && (lab.review || pending(id).length) ? "Retry steps" : stages[n]}</span>`,
+    )
+    .join("");
 }
 function currentButton() {
   return document.querySelector('[data-s="' + target()?.key + '"]');
@@ -333,7 +451,7 @@ function renderLab() {
   const { id, test, stage, step, finished, hint, playing } = lab;
   const free = !id;
   app.innerHTML = `<header class="labBar"><div class="bar">${brand()}${btn(free ? "home" : "skills", ico("ArrowLeft", 16) + (free ? "Home" : "Skills"), "back")}<div class="actions"><small>${saved ? ico("CircleCheck", 15) + " Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward")}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
- <main class="lab ${free ? "free" : ""}">${free ? `<div class="between"><div><h2>Practice QLearn</h2><p>Explore a fictional school. Use made-up details. Nothing is sent or graded.</p></div>${btn("restart", ico("RotateCcw") + "Reset school", "secondary")}</div>` : `<div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${test !== null ? `Skills check · ${test + 1} of 4` : stage === 0 ? '<span class="now">Optional demo</span>' : [1, 2, 3].map((i) => `<span class="${stage === i ? "now" : ""}">${progress(id).includes(i) ? ico("Check", 14) : i} ${stages[i]}</span>`).join("")}</div></div>`}
+ <main class="lab ${free ? "free" : ""}">${free ? `<div class="between"><div><h2>Practice QLearn</h2><p>Explore a fictional school. Use made-up details. Nothing is sent or graded.</p></div>${btn("restart", ico("RotateCcw") + "Reset school", "secondary")}</div>` : `<div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${stageBar()}</div></div>`}
  ${stage === 3 ? knowledge() : `<div class="workspace">${frame()}${free ? "" : coach()}</div>`}</main>`;
   if (free || stage === 3) return;
   if (finished) {
@@ -389,36 +507,170 @@ function renderLab() {
       autoTimer = setTimeout(() => demoNext(), profile.motion ? 3500 : 2600);
   }
 }
+function coachEnd() {
+  const { id, stage, test, review, reward } = lab;
+  const demo = stage === 0,
+    remaining = test === null && !demo ? pending(id).length : 0;
+  const heading = demo
+    ? "Demo complete"
+    : remaining
+      ? "Practice complete!"
+      : review
+        ? "Steps passed!"
+        : stage === 1
+          ? "Great work!"
+          : "Challenge complete!";
+  const message = demo
+    ? "Return to your task right where you left off."
+    : remaining
+      ? `You used help on ${remaining} ${remaining === 1 ? "step" : "steps"}. Retry just ${remaining === 1 ? "that step" : "those steps"} on your own to earn the independent reward.`
+      : "Answer one final question to finish this skill.";
+  const next = demo ? 1 : remaining ? 2 : 3;
+  return `<div class="end">${art()}<h2>${heading}</h2>${payout(reward)}
+ <p>${message}</p>
+ ${btn("stage" + next, (remaining ? "Retry " + remaining + (remaining === 1 ? " step" : " steps") : stages[next]) + nextArrow, "primary")}
+ ${stage === 1 && !remaining ? btn("stage2", "Optional challenge", "pale") : ""}
+ ${!review && !remaining ? btn("restart", "Replay " + ico("RotateCcw", 16), "link") : ""}</div>`;
+}
 function coach() {
-  const { stage, step, finished, playing, hint, wrong, test } = lab;
+  const {
+    id,
+    stage,
+    step,
+    finished,
+    playing,
+    hint,
+    wrong,
+    test,
+    review,
+    helped,
+  } = lab;
   const l = skill(),
     demo = stage === 0,
     guide = stage === 1;
-  const cta = stages[stage + 1];
-  const earned = progress(lab.id);
+  const left = pending(id).length;
+  const length = review ? lab.reviewCount : l.steps.length;
+  const position = review ? length - left : step;
   const resume =
-    guide && !done(lab.id) && earned.includes(1)
-      ? earned.includes(2)
-        ? 3
-        : 2
-      : null;
-  const credit = guide ? points[0] + points[1] : points[stage];
-  return `<aside class="coach t${pathOf(lab.id)}"><div class="between"><strong>${test !== null ? "Skills check" : stages[stage]}</strong><small>${demo ? "Optional" : credit + " XP"}</small></div>
- <div class="meter"><div style="width:${(100 * step) / l.steps.length}%"></div></div>
+    guide &&
+    !done(id) &&
+    !step &&
+    !helped.size &&
+    (left || profile.ready[id] != null);
+  const label =
+    test !== null ? "Skills check" : review ? "Your turn" : stages[stage];
+  const info = demo
+    ? "Optional"
+    : done(id)
+      ? "Replay"
+      : review
+        ? "Retry"
+        : stage === 2
+          ? "Challenge"
+          : "100 XP goal";
+  const explanation = helped.has(step)
+    ? "You’ll try this step again on your own."
+    : review
+      ? "Complete this step without help to tick it off."
+      : "If you use help, you’ll retry just those steps.";
+  const instruction = finished
+    ? ""
+    : review
+      ? reviewPrompt()
+      : demo || guide
+        ? target().hint
+        : l.goal;
+  return `<aside class="coach t${pathOf(id)}"><div class="between"><strong>${label}</strong><small>${info}</small></div>
+ <div class="meter"><div style="width:${(100 * position) / length}%"></div></div>
  ${
    finished
-     ? `<div class="end">${art()}<h2>${demo ? "Demo complete" : guide ? "Great practice!" : "Challenge complete!"}</h2><p>${demo ? "Return to your task right where you left off." : guide ? "Try a fresh example without the step-by-step instructions." : "One last question to finish this skill."}</p>${btn("stage" + (stage + 1), cta + nextArrow, "primary")}${btn("restart", "Replay " + ico("RotateCcw", 16), "link")}</div>`
+     ? coachEnd()
      : `
- <div class="coachText" aria-live="polite"><small>Step ${step + 1} of ${l.steps.length}</small>
- <h3>${demo ? "Watch Pip" : guide ? "Your turn" : "Your mission"}</h3>
- <p>${demo || guide ? target().hint : l.goal}</p>
+ <div class="coachText" aria-live="polite"><small>${review ? "Check" : "Step"} ${position + 1} of ${length}</small>
+ <h3>${demo ? "Watch Pip" : review ? "On your own" : guide ? "Your turn" : "Your mission"}</h3>
+ <p>${instruction}</p>
  ${demo && target().value ? note("Example · " + Object.values(target().value).map(esc).join(" / ")) : ""}
  ${hint ? note((guide ? "Look for the highlighted control. " : target().hint + " ") + (target().value ? "Try “" + Object.values(target().value).join(" / ") + "”" : "")) : ""}
  ${wrong ? note(wrong, "warn") : ""}</div>
- <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : "Resume demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("test" + (test + 1), "Skip this task " + nextArrow, "pale")}${guide ? btn("show", ico("Eye") + "Show me", "secondary") + btn("demo", ico("Play") + "Watch demo", "secondary") : ""}`}
- ${resume ? btn("stage" + resume, "Resume " + stages[resume].toLowerCase() + nextArrow, "pale") : ""}
- ${btn("restart", ico("RotateCcw", 15) + (demo ? "Restart demo" : "Reset lab"), "link")}</div>`
+ <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : "Resume demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("test" + (test + 1), "Skip this task " + nextArrow, "pale")}${guide || review ? btn("show", ico("Eye") + "Show me", "secondary") : ""}${guide ? btn("demo", ico("Play") + "Watch demo", "secondary") : ""}`}
+ ${resume ? btn("stage" + (left ? 2 : 3), left ? "Retry " + left + (left === 1 ? " step" : " steps") : "Resume knowledge check", "primary") : ""}
+ ${btn("restart", ico("RotateCcw", 15) + (demo ? "Restart demo" : review ? "Reset step" : "Reset lab"), "link")}</div>
+ ${!demo && test === null && !done(id) ? `<div class="helpNote">${explanation}</div>` : ""}`
  }</aside>`;
+}
+function reviewPrompt() {
+  const s = target();
+  if (s.key.startsWith("answer") || s.key === "true")
+    return "Answer the current quiz question.";
+  if (s.key === "course" + lab.variant && lab.id === 29)
+    return "Find " + courses[lab.variant].name + " in All Courses.";
+  const goal = {
+    dash: "Return to the overview of all your subjects.",
+    todo: "Find your full list of upcoming tasks.",
+    courses: "Find your list of subjects using the main menu.",
+    all: "Find enrolments that aren’t on your Dashboard.",
+    calendar: "Find deadlines across subjects by date.",
+    inbox: "Open your school messages.",
+    first: "Put this card before the other courses.",
+    announcements: "Find your teacher’s class updates.",
+    assignments: "Find this subject’s assessment tasks.",
+    modules: "Find the weekly learning sequence.",
+    home: "Return to this subject’s starting page.",
+    mark: "Record that you have completed this reading.",
+    next: "Move to the following resource.",
+    prev: "Go back one page in the lesson.",
+    sheet: "Preview the worksheet.",
+    download: "Save a copy of this worksheet.",
+    closePreview: "Return to the list of resources.",
+    news: "Read the most recent class update.",
+    openTask: "Open this event’s assignment.",
+    begin: "Find the submission options.",
+    upload: "Use a file stored on the practice laptop.",
+    choose: "Browse the laptop’s documents.",
+    submit: "Hand in the work you prepared.",
+    receipt: "Verify that the teacher received your work.",
+    dates: "Find when this task opens and closes.",
+    formats: "Check which types of file are accepted.",
+    rubric: "Find the criteria your teacher will use to assess this work.",
+    criterion: "Find the highest rating for Evidence.",
+    addFile: "Include the supporting notes as a second attachment.",
+    editor: "Open the provided Word template.",
+    cloud: "Choose the submission method for a document saved to OneDrive.",
+    attach: "Attach your edited document.",
+    text: "Choose a way to type your response directly in QLearn.",
+    bold: "Emphasise the heading with heavier text.",
+    list: "Format the answer as bullet points.",
+    link: "Include a clickable class resource.",
+    quizzes: "Find this subject’s online tests.",
+    take: "Begin your attempt.",
+    nextQ: "Move on to the second question.",
+    finishQuiz: "Hand in your quiz answers.",
+    discussions: "Find where the class shares ideas.",
+    reply: "Start a response to the class topic.",
+    peer: "Respond directly to Sam’s contribution.",
+    compose: "Start a new message.",
+    paperclip: "Include a document in your message.",
+    reader: "Find reading support for the lesson.",
+    spacing: "Put more space between the words.",
+    focus: "Emphasise one line at a time.",
+    speak: "Listen to the lesson.",
+    grades: "Find your results in this course.",
+    missing: "Check the activity with no submission.",
+    pending: "Find work that is waiting to be marked.",
+    comments: "Read your teacher’s written comment.",
+    annotation: "Find a note attached directly to your work.",
+    rated: "Check your result against each assessment criterion.",
+    retry: "Start a second attempt.",
+    newEvent: "Create a personal study reminder.",
+    account: "Open your personal settings.",
+    notifications: "Find the settings for course updates.",
+    requirements: "Find what you need to finish in Week 2.",
+    collabs: "Find the documents your class can edit together.",
+    mine: "Find where Alex should contribute.",
+    versions: "Check who edited the shared document.",
+    annTask: "Follow the assignment link from this announcement.",
+  };
+  return goal[s.key] || s.hint;
 }
 function knowledge() {
   const l = skill(),
@@ -426,12 +678,13 @@ function knowledge() {
   if (lab.passed) {
     const next = nextId(),
       award = complete(pathOf(lab.id));
-    return `<div class="card check done">${badge(pathOf(lab.id))}<h2>${total() === 30 ? "QLearn Legend!" : award ? paths[pathOf(lab.id)][3] + "!" : "Skill complete!"}</h2><h3>${l.title}</h3>
- <p>${l.reason}</p><p class="gain">${lab.repeat ? "Already mastered · great revision!" : "70 XP total for this skill · +10 coins"}</p>
+    return `<div class="card check done">${badge(pathOf(lab.id))}<h2>${total() === 30 ? "QLearn Legend!" : award ? paths[pathOf(lab.id)][3] + "!" : "Skill demonstrated!"}</h2><h3>${l.title}</h3>
+ <p>${l.reason}</p>${lab.repeat ? '<p class="gain">Already mastered · great revision!</p>' : payout(lab.reward)}
+ <p class="resultSummary">${ico("CircleCheck", 17)} Independent · ${skillXP(lab.id)} XP for this skill</p>
  ${award && tab < 2 ? note("QLearn " + paths[tab + 1][0] + " unlocked!", "positive") : ""}
  <div class="actions">${btn("skills", "View skills", "secondary")}${lab.test !== null ? btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("start" + next, "Next skill " + nextArrow, "primary") : btn("achievements", "View achievements " + nextArrow, "primary")}</div></div>`;
   }
-  return `<div class="card check">${art()}<strong>Knowledge check · 10 XP</strong><h2>${l.question}</h2>
+  return `<div class="card check">${art()}<strong>Knowledge check</strong><h2>${l.question}</h2>
  ${[0, 1, 2].map((i) => btn("answer" + i, ico(lab.failed === i ? "CircleAlert" : "Circle") + l.answers[(i - correct + 3) % 3], "option" + (lab.failed === i ? " miss" : ""))).join("")}
  ${lab.failed != null ? note("Try again. " + l.reason, "warn") : ""}</div>`;
 }
@@ -465,6 +718,7 @@ function act(k, auto = false) {
   // Direct Dashboard links are also valid routes to an assignment.
   if (
     lab.stage === 2 &&
+    !lab.review &&
     target().key === "course1" &&
     sim.page === "dash" &&
     k === "todo1" &&
@@ -540,8 +794,11 @@ function act(k, auto = false) {
   }
   lab.wrong = "";
   lab.hint = false;
-  lab.step++;
-  if (lab.step === skill().steps.length) finish();
+  if (lab.review) checkStep();
+  else {
+    lab.step++;
+    if (lab.step === skill().steps.length) finish();
+  }
   renderLab();
 }
 function updateFrame(keepScroll) {
@@ -575,7 +832,9 @@ function handle(k) {
   if (k.startsWith("stage")) {
     if (i === 1 && lab.practice) {
       stopReading();
+      const watched = lab.finished ? lab.step : lab.step + 1;
       ({ lab, sim } = lab.practice);
+      for (let n = lab.step; n < watched; n++) lab.helped.add(n);
       renderLab();
     } else start(lab.id, i, lab.test);
     return;
@@ -584,7 +843,12 @@ function handle(k) {
     if (i === (lab.id * 7 + 1) % 3) {
       lab.repeat = done(lab.id);
       lab.passed = true;
-      points.forEach((_, j) => markStage(j));
+      const before = xp();
+      [1, 2, 3].forEach(markStage);
+      delete profile.pending[lab.id];
+      delete profile.ready[lab.id];
+      delete profile.advance[lab.id];
+      lab.reward = xp() - before;
       save();
       chime();
     } else lab.failed = i;
@@ -643,7 +907,9 @@ function handle(k) {
     case "help":
       popup(
         "How it works",
-        "<p>Choose an Essentials skill. Start in Let me try. Use the side panel for a hint, help with one step or an optional demo. Then complete the challenge and knowledge check. A full skill earns 70 XP and 10 coins. Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The skills check lets you demonstrate four Essentials skills directly.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
+        "<p>Choose an Essentials skill. Start in Let me try. Use the side panel for a hint, help with one step or an optional demo. Then complete the knowledge check. </p><p>" +
+          scoringText +
+          " Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The skills check lets you demonstrate four Essentials skills directly.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
         btn("close", "Got it", "primary"),
       );
       break;
@@ -658,7 +924,12 @@ function handle(k) {
       start(lab.id, 0, null, { lab, sim });
       break;
     case "restart":
-      start(lab.id, lab.stage, lab.test, lab.practice);
+      if (lab.review && !lab.finished) {
+        const used = lab.helped.has(lab.step);
+        prepareCheck();
+        if (used) lab.helped.add(lab.step);
+        renderLab();
+      } else start(lab.id, lab.stage, lab.test, lab.practice);
       break;
     case "play":
       lab.playing = !lab.playing;
@@ -669,6 +940,7 @@ function handle(k) {
       demoNext();
       break;
     case "show":
+      lab.helped.add(lab.step);
       demoNext();
       break;
     case "undo":
@@ -678,6 +950,7 @@ function handle(k) {
       renderLab();
       break;
     case "hint":
+      lab.helped.add(lab.step);
       lab.hint = !lab.hint;
       lab.wrong = "";
       renderLab();

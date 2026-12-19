@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         assert page.locator('.coach [data-a=demo]').is_visible()
         assert not page.locator('.spot').count()
         do_task()
-        assert page.evaluate('xp()') == (num-1)*70+30
+        assert page.evaluate('xp()') == (num-1)*100
         click('stage2')
         do_task()
         click('stage3')
@@ -47,10 +47,10 @@ with sync_playwright() as pw:
         assert page.evaluate('lab.stage') == 1
         click('skills')
     page.reload()
-    assert page.evaluate('[total(),xp(),coins()]')==[30,2100,300]
+    assert page.evaluate('[total(),xp(),coins()]')==[30,3000,600]
     click('rewards')
     click('buy2')
     page.reload()
-    assert page.evaluate('[profile.theme,coins()]')==[2,260]
+    assert page.evaluate('[profile.theme,coins()]')==[2,560]
     assert not errors,errors
     print('Journey passed')

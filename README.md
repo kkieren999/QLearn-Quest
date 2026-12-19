@@ -6,7 +6,7 @@ An independent Year 7 tutorial for practising Canvas skills in a fictional Queen
 
 ## In the classroom
 
-Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Each skill opens in **Let me try**, including replays. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. Practice earns 30 XP, the challenge earns 30 XP and the knowledge check earns 10 XP. Students returning partway through a skill can resume the challenge or knowledge check from the coach. Completed challenges and knowledge checks in the initial skills check count towards Essentials.
+Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Each skill opens in **Let me try**, including replays. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. After practice, students can go straight to the knowledge check if they worked independently. A full second challenge is optional. Students returning partway through a skill can resume any required retries or their knowledge check from the coach. Completed challenges and knowledge checks in the initial skills check count towards Essentials.
 
 | Pathway | Skills | Focus |
 | --- | ---: | --- |
@@ -14,7 +14,16 @@ Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Ea
 | Proficiency | 12 | Prepare assessments, communicate, use reading tools and respond to feedback |
 | Mastery | 6 | Plan a week, manage notifications, unlock lessons, collaborate and solve problems |
 
-Finish a pathway to unlock the next. Each skill is worth up to 70 XP and 10 coins. A completed skill can be replayed without duplicating rewards. The rewards shop has six home themes including the starter theme.
+## Scoring
+
+| Achievement | XP | Coins |
+| --- | ---: | ---: |
+| Finish practice with support | 25 | 5 |
+| Demonstrate a skill independently and pass its knowledge check | 100 | 20 |
+
+Each reward is paid once per skill. Help is recorded per step. After supported practice, only the steps where a hint or demonstration was used are checked again. A supported retry goes to the end of the queue. Wrong actions do not cost XP. Passing a skill directly earns 100 XP. Earning both rewards totals 125 XP. The passport in Achievements shows current status and lifetime XP for each skill. Only independent completions count towards the next pathway.
+
+Existing completions are upgraded to 100 XP. Previous partial XP counts towards the independent reward. The balance is one coin per five XP, minus purchases. Replaying a completed skill or using the free practice school does not pay extra rewards.
 
 **Practice QLearn** opens an unscored school with six subjects. Use fictional content only. The practice calendar starts on Monday 8 June 2026. Files, messages, grades, Microsoft 365 edits and teacher replies are simulated. The worksheet preview offers an optional local text download. The site does not sign in to QLearn, collect real homework, email teachers or change school data.
 
@@ -44,6 +53,7 @@ Run the end-to-end tests with Python Playwright and Chromium installed. Each scr
 ```sh
 python tests/journey.py
 python tests/recovery.py
+python tests/scoring.py
 ```
 
 ## References and credits

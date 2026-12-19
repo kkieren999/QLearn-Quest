@@ -1078,3 +1078,93 @@ dialog .actions {
     animation: none !important;
   }
 }
+
+/* Score feedback and skills passport */
+.payout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.payout span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #704608;
+  background: var(--gold);
+  animation: reveal 0.4s ease-out;
+}
+.payout svg {
+  color: #d68000;
+  fill: #ffbf47;
+}
+.payout i {
+  font-style: normal;
+  background: #ffbf47;
+  border-radius: 50%;
+  width: 21px;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+}
+.resultSummary,
+.passport .passed {
+  color: #07675c;
+  font-weight: 600;
+}
+.resultSummary svg {
+  vertical-align: -3px;
+}
+.passport h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.passport .badge {
+  width: 40px;
+  height: 40px;
+}
+.passport .record {
+  font-size: 14px;
+  justify-content: space-between;
+}
+.passport .record:last-child {
+  border: 0;
+}
+.passport small {
+  text-align: right;
+}
+.passport .supported {
+  color: #88550a;
+}
+.helpNote {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 10px;
+}
+@media (max-width: 935px) {
+  .passport {
+    grid-template-columns: 1fr !important;
+  }
+  .coach .end p {
+    display: block;
+    font-size: 14px;
+  }
+  .end .payout {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payout span {
+    animation: none;
+  }
+}
