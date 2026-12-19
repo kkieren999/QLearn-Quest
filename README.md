@@ -1,0 +1,56 @@
+# QLearn Quest
+
+[Open QLearn Quest](https://kkieren999.github.io/QLearn-Quest/)
+
+An independent Year 7 tutorial for practising Canvas skills in a fictional Queensland school. The learning hub takes its design cues from [Ctrl Academy](https://kkieren999.github.io/Ctrl-Academy/).
+
+## In the classroom
+
+Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Each activity includes a demonstration with pause and manual steps, guided practice, a challenge and a knowledge check. Use **Show hint** for guidance or **Reset lab** to retry. Completed challenges and knowledge checks in the initial skills check count towards Essentials.
+
+| Pathway | Skills | Focus |
+| --- | ---: | --- |
+| Essentials | 12 | Find classes, use modules, plan work and make a first submission |
+| Proficiency | 12 | Prepare assessments, communicate, use reading tools and respond to feedback |
+| Mastery | 6 | Plan a week, manage notifications, unlock lessons, collaborate and solve problems |
+
+Finish a pathway to unlock the next. Each skill is worth up to 70 XP and 10 coins. A completed skill can be replayed without duplicating rewards. The rewards shop has six home themes including the starter theme.
+
+**Practice QLearn** opens an unscored school with six subjects. Use fictional content only. The practice calendar starts on Monday 8 June 2026. Files, messages, grades, Microsoft 365 edits and teacher replies are simulated. The worksheet preview offers an optional local text download. The site does not sign in to QLearn, collect real homework, email teachers or change school data.
+
+The activities teach specific routes through a simplified interface. Some tasks require a particular sequence. The simulator checks actions and basic form completion. It does not assess the meaning of written answers. School settings, labels, integrations and assignment rules vary. Read aloud uses browser speech synthesis if available, with visual highlighting as a fallback.
+
+## Progress and privacy
+
+Progress saves at stage boundaries in browser local storage. Written practice responses and simulated submissions only live in memory. There are no accounts or server-side records. Use separate browser profiles on shared computers. Settings includes a confirmed reset for the current browser.
+
+## Development
+
+The site uses plain HTML, CSS and JavaScript with local assets. Serve the repository root with any static web server. No build step is required.
+
+```sh
+python -m http.server 8173 --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:8173/ in a browser. GitHub Pages can serve the root of main directly.
+
+- **lessons.js** defines the fictional courses, two activity variants and 30 knowledge checks.
+- **sim.js** renders the practice school and applies actions to a temporary student record.
+- **app.js** manages pathways, coaching, checks, progress and rewards.
+- **style.css** and **sim.css** style the learning hub and school respectively.
+
+Run the end-to-end tests with Python Playwright and Chromium installed. Each script accepts an optional base URL. The journey test clicks through all 30 skills. The recovery test checks hints, errors, practice mode, diagnostic credit, reset and privacy.
+
+```sh
+python tests/journey.py
+python tests/recovery.py
+```
+
+## References and credits
+
+- [Queensland Department of Education QLearn overview](https://education.qld.gov.au/curriculums/qlearn)
+- [Canvas LMS Student Guide](https://community.instructure.com/en/instructure/kb/canvas-lms-student-guide)
+- [Brisbane School of Distance Education student resources](https://brisbanesde.eq.edu.au/support-and-resources/parent-resources/qlearn)
+- Inter, Space Grotesk and JetBrains Mono are distributed under the SIL Open Font License. Lucide supplies the line icons. Licences are in the assets folder.
+
+QLearn Quest is a practice resource and is not an official department or Instructure product.
