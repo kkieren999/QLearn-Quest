@@ -14,6 +14,12 @@ Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Ea
 | Proficiency | 12 | Prepare assessments, communicate, use reading tools and respond to feedback |
 | Mastery | 6 | Plan a week, manage notifications, unlock lessons, collaborate and solve problems |
 
+## Practice views
+
+Open **Practice QLearn** to use the six student courses. **Instructor dashboard** switches to a separate nine-course practice school. Open **MAT07D_2026** and choose **Student View** for the mathematics example. The magenta bar lets you reset the test student or leave the preview without changing the instructor or normal student session. In the instructor school, the second Essential Mathematics class contains the draft submission example.
+
+Use **Hide coach** for more space during a guided task. **Show coach** restores instructions at the same step. In free practice you can drag the sample document into the upload area or choose a fictional document from the simulated laptop. Selecting a file and submitting it are separate actions. Camera, Studio, cloud tools and email are simulations. The account drawer offers high contrast and a more readable font for the current exercise.
+
 ## Scoring
 
 | Achievement | XP | Coins |
@@ -44,7 +50,8 @@ python -m http.server 8173 --bind 127.0.0.1
 Open http://127.0.0.1:8173/ in a browser. GitHub Pages can serve the root of main directly.
 
 - **lessons.js** defines the fictional courses, two activity variants and 30 knowledge checks.
-- **sim.js** renders the practice school and applies actions to a temporary student record.
+- **sim.js** manages practice activities and the temporary student record.
+- **canvas.js** renders the school navigation, dashboard, course pages and assignment controls.
 - **app.js** manages pathways, coaching, checks, progress and rewards.
 - **style.css** and **sim.css** style the learning hub and school respectively.
 
@@ -54,6 +61,7 @@ Run the end-to-end tests with Python Playwright and Chromium installed. Each scr
 python tests/journey.py
 python tests/recovery.py
 python tests/scoring.py
+python tests/canvas_ui.py
 ```
 
 ## References and credits
@@ -61,6 +69,6 @@ python tests/scoring.py
 - [Queensland Department of Education QLearn overview](https://education.qld.gov.au/curriculums/qlearn)
 - [Canvas LMS Student Guide](https://community.instructure.com/en/instructure/kb/canvas-lms-student-guide)
 - [Brisbane School of Distance Education student resources](https://brisbanesde.eq.edu.au/support-and-resources/parent-resources/qlearn)
-- Inter, Space Grotesk and JetBrains Mono are distributed under the SIL Open Font License. Lucide supplies the line icons. Licences are in the assets folder.
+- Lato, Atkinson Hyperlegible, Barlow Condensed, Inter, Space Grotesk and JetBrains Mono are distributed under the SIL Open Font License. The line icons come from Lucide and [Instructure UI](https://instructure.design/) (MIT). Licences are in the assets folder.
 
 QLearn Quest is a practice resource and is not an official department or Instructure product.

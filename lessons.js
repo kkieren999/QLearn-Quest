@@ -155,7 +155,7 @@ function curriculum(v) {
   const step = (key, hint, value) => ({ key, hint, value });
   const course = step("course" + v, "Open " + name + " from the Dashboard.");
   const modules = step("modules", "Open Modules in the course menu.");
-  const expand = step("week2", "Expand Week 2 to see the activities.");
+  const expand = step("week2", "Expand the unit to see the Week 2 activities.");
   const page = step("lesson", "Open “" + lesson + "”.");
   const work = step("assignments", "Choose Assignments in the course menu.");
   const assignment = step("task", "Open “" + task + "”.");
@@ -163,7 +163,7 @@ function curriculum(v) {
     "begin",
     "Choose Start Assignment to see the submission options.",
   );
-  const upload = step("upload", "Select File Upload.");
+  const upload = step("upload", "Select Upload.");
   const choose = step("choose", "Choose a file from your practice laptop.");
   const file = (n) =>
     step(
@@ -179,7 +179,7 @@ function curriculum(v) {
     "Open Submission Details to check the submitted work.",
   );
   const sendFile = (n) => [upload, choose, file(n), submit, confirm];
-  const grades = step("grades", "Open Grades in the course menu.");
+  const grades = step("grades", "Open Marks in the course menu.");
   const result = step(
     "result",
     "Open “" + task + "” to view the submission and teacher feedback.",
@@ -212,7 +212,7 @@ function curriculum(v) {
   );
   const cloud = step(
     "cloud",
-    "Select Microsoft 365 to attach a saved document.",
+    "Select Microsoft Education to attach a saved document.",
   );
   const attach = step("attach", "Choose your saved " + c.file + " document.");
   const rubric = step(
@@ -316,7 +316,7 @@ function curriculum(v) {
       ],
       "A class is missing from the Dashboard. Where should you look first?",
       "All Courses",
-      "Grades",
+      "Marks",
       "Submission Details",
       "A course can be available even when its card is hidden. Ask your teacher if it is still missing.",
     ),
@@ -426,7 +426,7 @@ function curriculum(v) {
       "Where should you look for a downloaded file on a school laptop?",
       "Your browser’s downloads or chosen folder",
       "The Canvas Inbox",
-      "Grades",
+      "Marks",
       "A download creates a local copy. Opening a preview alone does not save one.",
     ),
     check(
@@ -729,12 +729,12 @@ function curriculum(v) {
       "Reading tools change your own view and can support concentration.",
     ),
     check(
-      "Grades and results",
+      "Marks and results",
       "GraduationCap",
       "Tell a released grade from a missing or unmarked task.",
       "In " +
         name +
-        " Grades, inspect the missing reflection and the ungraded journal. Then open your result for " +
+        " Marks, inspect the missing reflection and the ungraded journal. Then open your result for " +
         task +
         ".",
       [
@@ -941,7 +941,7 @@ function curriculum(v) {
       "Complete a school assignment from announcement to feedback.",
       "Read the latest " +
         name +
-        " announcement. Follow its assignment link, inspect the rubric, complete the Word template and submit via Microsoft 365. Verify it, then find the teacher comment in Grades.",
+        " announcement. Follow its assignment link, inspect the rubric, complete the Word template and submit via Microsoft 365. Verify it, then find the teacher comment in Marks.",
       [
         course,
         ann,

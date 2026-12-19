@@ -444,15 +444,19 @@ function currentButton() {
   return document.querySelector('[data-s="' + target()?.key + '"]');
 }
 function frame() {
-  return `<div class="window"><div class="windowBar"><span><i></i><i></i><i></i></span>${ico("Lock", 13)} QLearn · Practice school <small>Alex · Year 7</small></div><div id="simulation">${simHTML()}</div></div>`;
+  return `<div class="window"><div id="simulation">${simHTML()}</div></div>`;
 }
 function renderLab() {
   clearTimeout(autoTimer);
   const { id, test, stage, step, finished, hint, playing } = lab;
   const free = !id;
-  app.innerHTML = `<header class="labBar"><div class="bar">${brand()}${btn(free ? "home" : "skills", ico("ArrowLeft", 16) + (free ? "Home" : "Skills"), "back")}<div class="actions"><small>${saved ? ico("CircleCheck", 15) + " Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward")}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
- <main class="lab ${free ? "free" : ""}">${free ? `<div class="between"><div><h2>Practice QLearn</h2><p>Explore a fictional school. Use made-up details. Nothing is sent or graded.</p></div>${btn("restart", ico("RotateCcw") + "Reset school", "secondary")}</div>` : `<div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${stageBar()}</div></div>`}
- ${stage === 3 ? knowledge() : `<div class="workspace">${frame()}${free ? "" : coach()}</div>`}</main>`;
+  if (finished || lab.wrong) lab.folded = false;
+  app.innerHTML = free
+    ? `<main class="lab free"><div class="practiceBar">${btn("home", ico("ArrowLeft", 16) + " Quest")}<strong>Practice QLearn</strong><small>Fictional school · Nothing is sent</small>${ui("role", sim.instructor ? "Student dashboard" : "Instructor dashboard")}${ui("resetSchool", "Reset school")}</div><div class="workspace">${frame()}</div></main>`
+    : `<header class="labBar"><div class="bar">${brand()}${btn("skills", ico("ArrowLeft", 16) + "Skills", "back")}<div class="actions"><small>${saved ? "Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward")}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
+ <main class="lab"><div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${stageBar()}</div>${stage === 3 ? "" : ui("coach", lab.folded ? "Show coach" : "Hide coach", "secondary")}</div>
+ ${stage === 3 ? knowledge() : `<div class="workspace ${lab.folded ? "folded" : ""}">${frame()}${coach()}</div>`}</main>`;
+  focusPanel();
   if (free || stage === 3) return;
   if (finished) {
     const area = $(".viewport");
@@ -695,6 +699,29 @@ function demoNext() {
   act(step.key, true);
 }
 function act(k, auto = false) {
+  if (modal.open) modal.close();
+  // Returning to a dismissed panel must not consume a lesson step.
+  if (
+    lab.id &&
+    !lab.finished &&
+    !lab.detour &&
+    lab.stage !== 0 &&
+    lab.stage !== 3
+  ) {
+    if (sim.reopen && ["choose", "paperclip", "addFile"].includes(k)) {
+      sim.reopen = false;
+      simulate(k);
+      return renderLab();
+    }
+    if (
+      !sim.drawer &&
+      ((k === "account" && target()?.key === "notifications") ||
+        (k === "courses" && target()?.key === "all"))
+    ) {
+      simulate(k);
+      return renderLab();
+    }
+  }
   if (!lab.id) {
     const before = sim.page;
     const msg = simulate(k);
@@ -805,6 +832,7 @@ function updateFrame(keepScroll) {
   const old = $(".viewport").scrollTop;
   $("#simulation").innerHTML = simHTML();
   $(".viewport").scrollTop = keepScroll ? old : 0;
+  focusPanel();
 }
 function handle(k) {
   const i = Number(k.match(/\d+$/)?.[0]);
@@ -975,9 +1003,10 @@ function handle(k) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
+  if (b.dataset.ui) return uiAction(b.dataset.ui);
   if (b.dataset.a) handle(b.dataset.a);
   else if (b.dataset.s) act(b.dataset.s);
-  if (e.detail === 0 && !b.isConnected && !modal.open) {
+  if (e.detail === 0 && !b.isConnected && !modal.open && !$(".tray,.picker")) {
     const anchor =
       $(".needs-input") ||
       $(".spot") ||
