@@ -74,6 +74,8 @@ with sync_playwright() as pw:
     click("close")
     page.reload()
     click("skills")
+    # The unlock chime is independent of the mistake sound preference.
+    assert page.evaluate("notes.splice(0)") == [659, 831, 988, 1319, 1661]
     click("start1")
     click("course1")
     assert mistake.count() and not page.evaluate("notes.length")

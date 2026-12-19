@@ -1450,3 +1450,45 @@ dialog .actions {
     top: 6px;
   }
 }
+
+.unlockBurst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.unlockBurst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  animation: unlock-paper 850ms linear both;
+}
+.unlockBurst i:nth-child(3n) {
+  height: 7px;
+  border-radius: 50%;
+}
+@keyframes unlock-paper {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  10% {
+    opacity: 1;
+  }
+  43% {
+    transform: translate(calc(var(--dx) * 0.72), var(--dy))
+      rotate(calc(var(--spin) * 0.5));
+    animation-timing-function: ease-in;
+  }
+  64% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 105px)) rotate(var(--spin))
+      rotateY(140deg);
+    opacity: 0;
+  }
+}

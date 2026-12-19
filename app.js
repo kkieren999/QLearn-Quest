@@ -323,6 +323,32 @@ function skillPage() {
  ${!open ? btn("tab" + pathOf(next), "Go to " + paths[pathOf(next)][0] + nextArrow, "primary") : tab === 0 && !complete(0) ? btn("diagnostic", "Skills check " + ico("Target"), "pale") : ""}</div>
  <div class="grid skillGrid">${ids(tab).map(skillCard).join("")}</div>`;
 }
+function celebrateUnlock(card) {
+  if (!card.isConnected) return;
+  chime([659, 831, 988, 1319, 1661], { interval: 0.09, duration: 0.47 });
+  if (reducedMotion()) return;
+
+  // Scatter small paper pieces in mirrored arcs inside the new card.
+  const burst = document.createElement("span");
+  burst.className = "unlockBurst";
+  burst.setAttribute("aria-hidden", "true");
+  const colours = ["#6246ea", "#13c9a9", "#ffb129", "#ee4789", "#399bf5"];
+  for (let i = 0; i < 18; i++) {
+    const piece = document.createElement("i");
+    const side = i % 2 ? 1 : -1;
+    const distance = side * (38 + ((i * 43) % 122));
+    const height = 28 + ((i * 31) % 77);
+    piece.style.backgroundColor = colours[i % colours.length];
+    piece.style.setProperty("--dx", distance + "px");
+    piece.style.setProperty("--dy", -height + "px");
+    piece.style.setProperty("--spin", side * (200 + i * 19) + "deg");
+    piece.style.animationDelay = (i % 4) * 22 + "ms";
+    burst.append(piece);
+  }
+  card.append(burst);
+  setTimeout(() => burst.remove(), 1000);
+}
+
 function revealSkill(id) {
   const card = $('.skill[data-a="start' + id + '"]');
   if (!card || card.disabled || done(id)) return;
@@ -332,7 +358,9 @@ function revealSkill(id) {
   label.innerHTML = ico("Sparkles", 15) + " Unlocked!";
   card.scrollIntoView({ block: "center", behavior: "instant" });
   card.focus({ preventScroll: true });
-  if (reducedMotion()) return;
+  if (reducedMotion()) return celebrateUnlock(card);
+  // The shackle swings open between 288 ms and 516 ms.
+  setTimeout(() => celebrateUnlock(card), 440);
   // Keep the real button active throughout the reveal. Only the decorative
   // layer blurs, so keyboard and pointer users can start immediately.
   const veil = document.createElement("span");
