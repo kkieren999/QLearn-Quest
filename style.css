@@ -1170,7 +1170,8 @@ dialog .actions {
 }
 
 /* Lives outside the lab so changing screens cannot interrupt the cue. */
-#success {
+#success,
+#mistake {
   position: fixed;
   z-index: 98;
   bottom: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -1178,7 +1179,8 @@ dialog .actions {
   transform: translateX(-50%);
   pointer-events: none;
 }
-#success span {
+#success span,
+#mistake span {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1190,10 +1192,51 @@ dialog .actions {
   font-weight: 700;
   box-shadow: 0 4px 12px #066a6017;
 }
-#success svg {
+#success svg,
+#mistake svg {
   stroke-width: 3;
 }
+#mistake span,
+.note.mistakeNote {
+  color: #99202f;
+  background: #ffedef;
+  border-color: #ed525f;
+}
+#mistake span {
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #a523331a;
+}
+@keyframes retry-step {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  6%,
+  82% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  10% {
+    transform: translateX(-6px);
+  }
+  14% {
+    transform: translateX(6px);
+  }
+  18% {
+    transform: translateX(-3px);
+  }
+  22% {
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  body:not(.still) #mistake span {
+    animation: retry-step 1.5s both;
+  }
   body:not(.still) #success span {
     animation: correct-step 1.5s both;
   }

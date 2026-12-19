@@ -30,6 +30,7 @@ function blank() {
     advance: {},
     last: 1,
     sound: true,
+    mistakeSounds: true,
     contrast: false,
     motion: false,
     bought: [],
@@ -134,39 +135,51 @@ function toast(msg) {
   $("#toast").textContent = msg;
   toastTimer = setTimeout(() => ($("#toast").textContent = ""), 3200);
 }
-function chime(notes = [740]) {
+function chime(
+  notes = [740],
+  { wave = "sine", interval = 0.085, duration = 0.35 } = {},
+) {
   if (!profile.sound) return;
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const now = ctx.currentTime;
     for (const [index, frequency] of notes.entries()) {
-      const start = now + index * 0.085;
+      const start = now + index * interval;
       const tone = ctx.createOscillator();
       const level = ctx.createGain();
+      tone.type = wave;
       tone.frequency.value = frequency;
       level.gain.setValueAtTime(0.0001, start);
       level.gain.exponentialRampToValueAtTime(0.075, start + 0.012);
-      level.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+      level.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       tone.connect(level).connect(ctx.destination);
       tone.start(start);
-      tone.stop(start + 0.36);
+      tone.stop(start + duration + 0.01);
     }
   } catch {
     // Visual feedback still works when Web Audio is unavailable.
   }
 }
 
-let successTimer;
-function clearSuccess() {
-  clearTimeout(successTimer);
+let feedbackTimer;
+function clearFeedback() {
+  clearTimeout(feedbackTimer);
   $("#success").replaceChildren();
+  $("#mistake").replaceChildren();
 }
 function correctAction() {
   // A fresh child restarts the animation even on rapid consecutive clicks.
   $("#success").innerHTML = `<span>${ico("Check", 21)} Correct!</span>`;
-  successTimer = setTimeout(clearSuccess, 1500);
+  feedbackTimer = setTimeout(clearFeedback, 1500);
   chime([523, 659, 784, 1047]);
+}
+
+function wrongAction() {
+  $("#mistake").innerHTML = `<span>${ico("X", 21)} Try again!</span>`;
+  feedbackTimer = setTimeout(clearFeedback, 1500);
+  if (profile.mistakeSounds)
+    chime([330, 247], { wave: "triangle", interval: 0.13, duration: 0.21 });
 }
 
 function stopReading() {
@@ -317,6 +330,7 @@ function settings() {
     "Settings",
     `<p>Changes apply on this browser.</p>${[
       ["sound", "Sound effects"],
+      ["mistakeSounds", "Play a tone for mistakes"],
       ["contrast", "High contrast"],
       ["motion", "Reduce motion"],
     ]
@@ -611,7 +625,7 @@ function coach() {
  <p>${instruction}</p>
  ${demo && target().value ? note("Example · " + Object.values(target().value).map(esc).join(" / ")) : ""}
  ${hint ? note((guide ? "Look for the highlighted control. " : target().hint + " ") + (target().value ? "Try “" + Object.values(target().value).join(" / ") + "”" : "")) : ""}
- ${wrong ? note(wrong, "warn") : ""}</div>
+ ${wrong ? note(wrong, "mistakeNote") : ""}</div>
  <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : "Resume demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("test" + (test + 1), "Skip this task " + nextArrow, "pale")}${guide || review ? btn("show", ico("Eye") + "Show me", "secondary") : ""}${guide ? btn("demo", ico("Play") + "Watch demo", "secondary") : ""}`}
  ${resume ? btn("stage" + (left ? 2 : 3), left ? "Retry " + left + (left === 1 ? " step" : " steps") : "Resume knowledge check", "primary") : ""}
  ${btn("restart", ico("RotateCcw", 15) + (demo ? "Restart demo" : review ? "Reset step" : "Reset lab"), "link")}</div>
@@ -706,7 +720,7 @@ function knowledge() {
   }
   return `<div class="card check">${art()}<strong>Knowledge check</strong><h2>${l.question}</h2>
  ${[0, 1, 2].map((i) => btn("answer" + i, ico(lab.failed === i ? "CircleAlert" : "Circle") + l.answers[(i - correct + 3) % 3], "option" + (lab.failed === i ? " miss" : ""))).join("")}
- ${lab.failed != null ? note("Try again. " + l.reason, "warn") : ""}</div>`;
+ ${lab.failed != null ? note("Try again. " + l.reason, "mistakeNote") : ""}</div>`;
 }
 function demoNext() {
   if (!lab || lab.finished) return;
@@ -715,7 +729,7 @@ function demoNext() {
   act(step.key, true);
 }
 function act(k, auto = false) {
-  clearSuccess();
+  clearFeedback();
   if (!lab.id) {
     const before = sim.page;
     const msg = simulate(k);
@@ -806,12 +820,14 @@ function act(k, auto = false) {
         "This takes you away from the current step. Go back to your task to try another action.";
     }
     renderLab();
+    if (!auto) wrongAction();
     return;
   }
   const err = simulate(k);
   if (err) {
     lab.wrong = err;
     renderLab();
+    if (!auto) wrongAction();
     return;
   }
   lab.wrong = "";
@@ -830,7 +846,7 @@ function updateFrame(keepScroll) {
   $(".viewport").scrollTop = keepScroll ? old : 0;
 }
 function handle(k) {
-  clearSuccess();
+  clearFeedback();
   const i = Number(k.match(/\d+$/)?.[0]);
   if (k === "close") {
     modal.close();
@@ -877,6 +893,7 @@ function handle(k) {
     } else lab.failed = i;
     renderLab();
     if (lab.passed) correctAction();
+    else wrongAction();
     return;
   }
   if (k.startsWith("buy")) {

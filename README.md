@@ -16,7 +16,7 @@ Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Ea
 
 ## Scoring
 
-A green **✓ Correct!** popup and four-note chime confirm each correct student action. Use Settings to mute sound effects or reduce motion. Demonstrations, Show me and free practice do not trigger the cue.
+A green **✓ Correct!** popup and four-note chime confirm each correct student action. An incorrect action or answer shows a red **✕ Try again!** popup with a descending two-note tone. Check the coach for guidance. Settings lets you mute mistake tones separately, mute all sound effects or reduce motion. Demonstrations, Show me and free practice do not trigger the cue.
 
 | Achievement | XP | Coins |
 | --- | ---: | ---: |

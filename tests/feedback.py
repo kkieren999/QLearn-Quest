@@ -20,12 +20,19 @@ with sync_playwright() as pw:
     page.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8173/")
     page.set_default_timeout(4000)
     popup = page.locator("#success span")
+    mistake = page.locator("#mistake span")
 
     def click(key):
         page.locator(f'[data-a="{key}"],[data-s="{key}"]').first.click()
 
     click("start1")
     click("course1")
+    assert mistake.inner_text() == "Try again!"
+    assert mistake.evaluate("el=>getComputedStyle(el).animationName") == "retry-step"
+    assert mistake.evaluate("el=>getComputedStyle(el).pointerEvents") == "none"
+    assert page.evaluate("notes.splice(0)") == [330,247]
+    assert not popup.count()
+    mistake.wait_for(state="detached")
     click("undo")
     click("demo")
     click("advance")
@@ -41,6 +48,9 @@ with sync_playwright() as pw:
     popup.wait_for(state="detached")
     click("sound")
     page.emulate_media(reduced_motion="reduce")
+    click("course0")
+    assert mistake.evaluate("el=>getComputedStyle(el).animationName") == "none"
+    click("undo")
     click("todo")
     assert popup.evaluate("el=>getComputedStyle(el).animationName") == "none"
     assert page.evaluate("notes.length") == 4
@@ -52,9 +62,24 @@ with sync_playwright() as pw:
     assert popup.count() and page.evaluate("notes.length") == 13
     click("stage3")
     click("answer0")
-    assert not popup.count() and page.evaluate("notes.length") == 13
+    assert mistake.count() and not popup.count()
+    assert page.evaluate("notes.splice(13)") == [330,247]
     click("answer2")
     assert popup.count() and page.evaluate("notes.length") == 17
+
+    assert not mistake.count()
+    click("home")
+    click("settings")
+    page.locator('[data-setting="mistakeSounds"]').uncheck()
+    click("close")
+    page.reload()
+    click("skills")
+    click("start1")
+    click("course1")
+    assert mistake.count() and not page.evaluate("notes.length")
+    click("undo")
+    click("course0")
+    assert popup.count() and page.evaluate("notes.length") == 4
 
     # Exercise the real buttons for every step, including fast successive clicks.
     # Record audio scheduling without playing hundreds of overlapping chimes.
@@ -62,12 +87,21 @@ with sync_playwright() as pw:
       const schedule = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function(...args){ this.disconnect(); schedule.apply(this,args) };
       profile=blank();
-      let count=0;
+      let count=0, mistakes=0;
+      function wrong(button){
+        const before=notes.length, step=lab.step, points=xp(), balance=coins();
+        button.click();
+        if(!document.querySelector('#mistake span') || document.querySelector('#success span') ||
+            notes.slice(before).join(',')!=='330,247' || lab.step!==step || xp()!==points || coins()!==balance)
+          throw Error('Incorrect mistake feedback or scoring in skill '+lab.id+' step '+step);
+        mistakes++;
+        if(lab.detour) handle('undo');
+      }
       function correct(button){
         const before=notes.length, previous=document.querySelector('#success span');
         button.click();
         const cue=document.querySelector('#success span');
-        if(!cue || cue===previous || !cue.textContent.includes('Correct!') ||
+        if(document.querySelector('#mistake span') || !cue || cue===previous || !cue.textContent.includes('Correct!') ||
            notes.slice(before).join(',') !== '523,659,784,1047')
           throw Error(JSON.stringify([cue?.textContent,previous===cue,notes.slice(before)])+' Missing or duplicate feedback in skill '+lab.id+' step '+lab.step);
         count++;
@@ -76,16 +110,20 @@ with sync_playwright() as pw:
         for(const stage of [1,2]){
           start(id,stage);
           for(const step of skill().steps){
+            const other=step.key==='account'?'calendar':'account';
+            wrong(document.querySelector('[data-s="'+other+'"]'));
+            if(step.value) wrong(currentButton()); // empty required fields
             Object.assign(sim.draft,step.value||{});
             correct(currentButton());
           }
         }
         handle('stage3');
+        wrong(document.querySelector('[data-a="answer'+((id*7+2)%3)+'"]'));
         correct(document.querySelector('[data-a="answer'+((id*7+1)%3)+'"]'));
       }
       start(12,2);
       correct(document.querySelector('[data-s="todo1"]'));
-      return count;
+      return {correct:count, incorrect:mistakes};
     }""")
     assert not errors, errors
-    print("Passed", count, "correct actions across 30 skills, plus retries, mute and reduced motion")
+    print("Passed", count, "actions across 30 skills, plus retries, mute and reduced motion")
