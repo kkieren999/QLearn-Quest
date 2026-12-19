@@ -1168,3 +1168,74 @@ dialog .actions {
     animation: none;
   }
 }
+
+/* Lives outside the lab so changing screens cannot interrupt the cue. */
+#success {
+  position: fixed;
+  z-index: 98;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#success span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 2px solid var(--mint);
+  border-radius: 16px;
+  background: #e2faf5;
+  color: #066a60;
+  font-weight: 700;
+  box-shadow: 0 4px 12px #066a6017;
+}
+#success svg {
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) #success span {
+    animation: correct-step 1.5s both;
+  }
+  body:not(.still) #success span::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 6px;
+    height: 9px;
+    border-radius: 2px;
+    box-shadow:
+      -114px 0 #ffbf47,
+      -62px -51px #2ce1c1,
+      62px -51px #6246ea,
+      114px 0 #e94a86,
+      62px 51px #ffbf47,
+      -62px 51px #2ce1c1;
+    animation: correct-sparks 0.66s ease-out both;
+  }
+}
+@keyframes correct-step {
+  0% {
+    opacity: 0;
+    transform: translateY(13px);
+  }
+  15%,
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes correct-sparks {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1) rotate(15deg);
+  }
+}

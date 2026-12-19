@@ -16,6 +16,8 @@ Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Ea
 
 ## Scoring
 
+A green **✓ Correct!** popup and four-note chime confirm each correct student action. Use Settings to mute sound effects or reduce motion. Demonstrations, Show me and free practice do not trigger the cue.
+
 | Achievement | XP | Coins |
 | --- | ---: | ---: |
 | Finish practice with support | 25 | 5 |
@@ -54,6 +56,7 @@ Run the end-to-end tests with Python Playwright and Chromium installed. Each scr
 python tests/journey.py
 python tests/recovery.py
 python tests/scoring.py
+python tests/feedback.py
 ```
 
 ## References and credits

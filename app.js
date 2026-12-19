@@ -134,20 +134,41 @@ function toast(msg) {
   $("#toast").textContent = msg;
   toastTimer = setTimeout(() => ($("#toast").textContent = ""), 3200);
 }
-function chime() {
+function chime(notes = [740]) {
   if (!profile.sound) return;
   try {
     ctx ??= new AudioContext();
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain();
-    osc.connect(gain).connect(ctx.destination);
-    osc.frequency.value = 740;
-    gain.gain.value = 0.06;
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.24);
-  } catch {}
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    for (const [index, frequency] of notes.entries()) {
+      const start = now + index * 0.085;
+      const tone = ctx.createOscillator();
+      const level = ctx.createGain();
+      tone.frequency.value = frequency;
+      level.gain.setValueAtTime(0.0001, start);
+      level.gain.exponentialRampToValueAtTime(0.075, start + 0.012);
+      level.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+      tone.connect(level).connect(ctx.destination);
+      tone.start(start);
+      tone.stop(start + 0.36);
+    }
+  } catch {
+    // Visual feedback still works when Web Audio is unavailable.
+  }
 }
+
+let successTimer;
+function clearSuccess() {
+  clearTimeout(successTimer);
+  $("#success").replaceChildren();
+}
+function correctAction() {
+  // A fresh child restarts the animation even on rapid consecutive clicks.
+  $("#success").innerHTML = `<span>${ico("Check", 21)} Correct!</span>`;
+  successTimer = setTimeout(clearSuccess, 1500);
+  chime([523, 659, 784, 1047]);
+}
+
 function stopReading() {
   clearInterval(speechTimer);
   window.speechSynthesis?.cancel();
@@ -426,7 +447,6 @@ function finish() {
     lab.reward = xp() - before;
     save();
   }
-  chime();
 }
 function stageBar() {
   const { id, stage, test } = lab;
@@ -695,6 +715,7 @@ function demoNext() {
   act(step.key, true);
 }
 function act(k, auto = false) {
+  clearSuccess();
   if (!lab.id) {
     const before = sim.page;
     const msg = simulate(k);
@@ -730,6 +751,7 @@ function act(k, auto = false) {
     lab.hint = false;
     lab.wrong = "";
     renderLab();
+    correctAction();
     return;
   }
   if (k !== target().key) {
@@ -800,6 +822,7 @@ function act(k, auto = false) {
     if (lab.step === skill().steps.length) finish();
   }
   renderLab();
+  if (!auto) correctAction();
 }
 function updateFrame(keepScroll) {
   const old = $(".viewport").scrollTop;
@@ -807,6 +830,7 @@ function updateFrame(keepScroll) {
   $(".viewport").scrollTop = keepScroll ? old : 0;
 }
 function handle(k) {
+  clearSuccess();
   const i = Number(k.match(/\d+$/)?.[0]);
   if (k === "close") {
     modal.close();
@@ -850,9 +874,9 @@ function handle(k) {
       delete profile.advance[lab.id];
       lab.reward = xp() - before;
       save();
-      chime();
     } else lab.failed = i;
     renderLab();
+    if (lab.passed) correctAction();
     return;
   }
   if (k.startsWith("buy")) {
