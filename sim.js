@@ -1,6 +1,9 @@
 // The simulator has no network or school account. Each exercise gets a fresh school.
-function school(id = 0, variant = 0) {
-  const favourites = [0, 1, 2, 3, 4, 5].filter(
+function school(id = 0, variant = 0, instructor = false) {
+  const catalog = instructor ? instructorCourses() : courses;
+  const favourites = (
+    instructor ? [5, 0, 1, 3, 4, 2, 6, 7, 8] : [5, 0, 1, 3, 4, 2]
+  ).filter(
     (i) =>
       !(id === 3 || id === 4 ? i === variant + 3 : id === 29 && i === variant),
   );
@@ -8,12 +11,16 @@ function school(id = 0, variant = 0) {
     page: "dash",
     c: 0,
     favourites,
+    catalog,
+    instructor,
+    history: [],
+    dismissed: [],
     colours: {},
     events: [],
     notify: [2, 2, 2],
     draft: {},
     sent: [],
-    records: courses.map((c) => ({
+    records: catalog.map((c) => ({
       done: false,
       files: [],
       posts: [],
@@ -32,7 +39,7 @@ function school(id = 0, variant = 0) {
   };
 }
 let sim;
-const sc = () => courses[sim.c],
+const sc = () => sim.catalog[sim.c],
   record = () => sim.records[sim.c];
 const ctl = (key, label, css = "", extra = "") =>
   `<button type="button" data-s="${key}" class="${css}" ${extra}>${label}</button>`;
@@ -47,13 +54,6 @@ const row = (key, icon, name, desc = "") =>
 const primary = (k, label) => ctl(k, label, "sprimary");
 const soft = (k, label) => ctl(k, label, "soft");
 const note = (message, css = "") => `<div class="note ${css}">${message}</div>`;
-const globals = [
-  ["account", "CircleUserRound", "Account"],
-  ["dash", "LayoutDashboard", "Dashboard"],
-  ["courses", "BookOpen", "Courses"],
-  ["calendar", "CalendarDays", "Calendar"],
-  ["inbox", "Inbox", "Inbox"],
-];
 const localNav = {
   home: "Home",
   announcements: "Announcements",
@@ -61,7 +61,9 @@ const localNav = {
   assignments: "Assignments",
   discussions: "Discussions",
   quizzes: "Quizzes",
-  grades: "Grades",
+  grades: "Marks",
+  notebook: "Notebook",
+  microsoft: "Microsoft Education",
   collabs: "Collaborations",
 };
 const sections = {
@@ -77,30 +79,8 @@ const sections = {
   quizzes: "quiz taking score",
   collabs: "shared",
 };
-function simHTML() {
-  const { page, c } = sim,
-    course = sc();
-  const parent =
-    Object.keys(sections).find((k) => sections[k].split(" ").includes(page)) ||
-    page;
-  const inside = !!localNav[parent];
-  const global = inside ? "courses" : parent;
-  return `<nav class="global" aria-label="Simulated global navigation"><strong>Q<span>Learn</span></strong>${globals.map(([key, icon, title]) => ctl(key, ico(icon, 25) + title, global === key ? "current" : "")).join("")}</nav>
- <div class="viewport">
- ${inside ? `<div class="crumb">${ico("Menu")}${ctl("home", course.name + " 7")}${ico("ChevronRight", 16)} ${localNav[parent]}</div>` : ""}
- <div class="inner">${
-   inside
-     ? `<nav class="subject" aria-label="Course navigation"><small>Year 7 · Term 2</small>${Object.entries(
-         localNav,
-       )
-         .map(([key, name]) => ctl(key, name, parent === key ? "active" : ""))
-         .join("")}</nav>`
-     : ""
- }
- <section class="sheet" aria-label="Simulated QLearn content">${screenContent(page, course, record())}</section></div></div>`;
-}
 const deadline = (c) => "Due " + c.day + " Jun at 3:00 pm";
-const ordered = () => courses.slice().sort((a, b) => a.day - b.day);
+const ordered = () => sim.catalog.slice().sort((a, b) => a.day - b.day);
 const todoItems = () =>
   ordered()
     .filter((c) => !sim.records[c.i].attempts.length)
@@ -109,14 +89,16 @@ const todoItems = () =>
     )
     .join("") || note("All assignments submitted.", "positive");
 const intro = (c) =>
-  [
-    "A persuasive speech starts with a clear opinion. Explain why the issue matters to your audience. Include examples that support your view.",
-    "A habitat supplies food, water and shelter. Mangrove roots provide a nursery for young fish. Notice how living things depend on their surroundings.",
-    "Fractions can name equal amounts. Multiply the top and bottom by the same number. Try doubling both parts of a half.",
-    "Use the legend to read a map. The scale tells us the distance between points. North is often at the top.",
-    "A good app solves a problem. Ask who will use it and why. Draw a screen that meets that need.",
-    "Warm up before exercise. Start slowly and increase your effort gradually. Choose a safe space.",
-  ][c.i];
+  c.i === 2 && !lab.id
+    ? "A set is a collection of distinct elements. Write the elements between braces. For example, the set of even numbers from 1 to 6 is {2, 4, 6}."
+    : [
+        "A persuasive speech starts with a clear opinion. Explain why the issue matters to your audience. Include examples that support your view.",
+        "A habitat supplies food, water and shelter. Mangrove roots provide a nursery for young fish. Notice how living things depend on their surroundings.",
+        "Fractions can name equal amounts. Multiply the top and bottom by the same number. Try doubling both parts of a half.",
+        "Use the legend to read a map. The scale tells us the distance between points. North is often at the top.",
+        "A good app solves a problem. Ask who will use it and why. Draw a screen that meets that need.",
+        "Warm up before exercise. Start slowly and increase your effort gradually. Choose a safe space.",
+      ][c.source ?? c.i];
 const quizData = (c) =>
   c.i === 1
     ? [
@@ -139,38 +121,36 @@ const samIdea = (c) =>
     "Look for parks on the map.",
     "My app helps me track homework.",
     "Try some gentle jogging.",
-  ][c.i];
-function filePicker(c, r) {
-  return `<div class="picker"><h3>${ico("Folder")} Practice laptop · Documents</h3>${[0, 2, 1, 3].map((n) => row("file" + n, "FileText", fileName(c, n), n === 2 ? "PDF document" : "Word document")).join("")}${soft("cancelFile", "Cancel")}</div>`;
-}
+  ][c.source ?? c.i];
 function screenContent(p, c, r) {
   const { name, task, lesson, topic, teacher, prompt, resource, day } = c;
+  const courses = sim.catalog;
   const head = (t) => `<h2>${t}</h2>`;
-  const banner = `<div class="subjectBanner" style="--course:${c.colour}">${ico(c.icon, 42)}<div>Year 7 · Term 2<h2>${name}</h2></div></div>`;
-  const assignmentRow = row("task", "FilePenLine", task, deadline(c));
   const selected = sim.detail;
   const format = lab?.id === 29 ? "DOCX" : "DOCX, PDF";
   const types =
     soft("formats", ico("Info") + " Accepted file types") +
     (r.types ? note("Allowed formats for this upload · " + format) : "");
   const n = r.attempts.length;
-  const details = `<h3>${task}</h3><p>${deadline(c)} · 20 points</p><p>${prompt} Include two examples and explain each one.</p>`;
+
   const feedback = () =>
     `<div class="feedback">${soft("comments", "Comments")}${soft("annotation", "View feedback")}${soft("rated", "Rubric results")}</div>${selected === "comments" ? note("<b>" + teacher + "</b><br>Good start. Add a second example and explain how it supports your answer.") : selected === "annotation" ? `<div class="doc"><b>${task}</b><p><mark>${esc(r.word || example[c.i] || samIdea(c))}</mark></p>${note(teacher + " · Explain this example in more detail.")}</div>` : selected === "rated" ? rubricHTML(true) : ""}`;
   switch (p) {
     case "dash":
-      return `${head("Dashboard")}<div class="dashgrid"><div class="classes">${
-        sim.favourites
-          .map((i) => {
-            const a = courses[i];
-            return `<div class="classcard" style="--course:${sim.colours[i] || a.colour}">
-  ${ctl("course" + i, `<span class="cover">${ico(a.icon, 44)}</span><span class="clabel"><b>${a.name} 7</b><small>Year 7 · ${a.teacher}</small></span>`, "cardclick")}
-  ${ctl("options" + i, "•••", "dots", `aria-label="${a.name} card options"`)}
-  ${sim.options === i ? `<div class="pop"><b>Card colour</b>${ctl("colour0", "Teal", sim.colours[i] === "#12705f" ? "picked" : "")}${ctl("colour1", "Coral", sim.colours[i] === "#b13e51" ? "picked" : "")}${ctl("first", ico("ArrowUp", 15) + " Move to top")}${ctl("closeCard", "Close")}</div>` : ""}</div>`;
-          })
-          .join("") ||
-        note("Star a subject under Courses → All Courses to show it here.")
-      }</div><aside class="tasks">${ctl("todo", "To Do " + ico("ChevronRight", 16), "tdtitle")}${todoItems()}</aside></div>`;
+      return dashboard();
+    case "notebook":
+      return (
+        head("Notebook") +
+        field("notes", "Class notes", true, r.notes) +
+        primary("saveNotes", "Save notes") +
+        (r.notes ? note(esc(r.notes), "positive") : "")
+      );
+    case "microsoft":
+      return (
+        head("Microsoft Education") +
+        row("editor", "FileText", task, "Open Word template") +
+        row("collabs", "Users", "Collaborations")
+      );
     case "todo":
       return head("To Do") + todoItems();
     case "courses":
@@ -227,17 +207,6 @@ function screenContent(p, c, r) {
  ${sim.event != null ? note("<b>" + courses[sim.event].task + "</b> · " + courses[sim.event].name + " · " + deadline(courses[sim.event]) + " " + soft("openTask", "Open assignment")) : ""}
  ${sim.newEvent ? `<div class="picker"><h3>Personal event · June</h3><div class="filter">${Array.from({ length: 14 }, (_, i) => ctl("day" + i, String(8 + i), sim.day === i ? "picked" : "")).join("")}</div>${field("event", "Event title")}${primary("saveEvent", "Save event")}</div>` : ""}`
       );
-    case "account":
-      return (
-        head("Account") +
-        "<h3>Alex · Year 7</h3>" +
-        row(
-          "notifications",
-          "Bell",
-          "Notifications",
-          "Manage your practice email preferences",
-        )
-      );
     case "notifications":
       return (
         head("Notification settings") +
@@ -285,75 +254,11 @@ function screenContent(p, c, r) {
         note("Only use made-up details. Messages stay in the practice school.")
       );
     case "home":
-      return (
-        banner +
-        `<h3>Welcome to ${name}!</h3><p>${teacher} · Check announcements before starting your weekly activities.</p>` +
-        row("modules", "Folders", "Weekly modules", topic) +
-        row("announcements", "Megaphone", "Announcements", "Week 2 update") +
-        row("assignments", "FilePenLine", "Assignments", task)
-      );
+      return courseHome(c);
     case "modules":
-      return (
-        head("Modules") +
-        row(
-          "week1",
-          sim.week1 ? "ChevronDown" : "ChevronRight",
-          "Week 1 · Getting started",
-          "Complete",
-        ) +
-        (sim.week1
-          ? note("You finished your introduction to " + name + ".")
-          : "") +
-        row(
-          "week2",
-          sim.week2 ? "ChevronDown" : "ChevronRight",
-          "Week 2 · " + topic,
-          r.done ? "Complete" : "1 requirement",
-        ) +
-        soft("requirements", ico("ListChecks") + " Week 2 requirements") +
-        (sim.requirements
-          ? note(
-              lesson +
-                " · " +
-                (r.done ? "Completed" : "Mark as done to unlock Week 3."),
-            )
-          : "") +
-        (sim.week2
-          ? `<div class="indent">${row("lesson", r.done ? "CircleCheck" : "BookOpen", lesson, r.done ? "Done" : "Mark as done")}${row("resources", "Files", "Lesson resources")}${assignmentRow}</div>`
-          : "") +
-        row(
-          "week3",
-          r.done ? "ChevronDown" : "Lock",
-          "Week 3 · Extension",
-          r.done ? "Unlocked" : "Locked",
-        ) +
-        (sim.week3
-          ? r.done
-            ? note(
-                "Extension · Compare two examples of " +
-                  topic.toLowerCase() +
-                  " and explain the differences.",
-                "positive",
-              )
-            : note(
-                "Week 3 is locked. Complete the Week 2 requirements first.",
-                "warn",
-              )
-          : "")
-      );
+      return moduleList(c, r);
     case "lesson":
-      return (
-        head(lesson) +
-        soft("reader", ico("BookOpen") + " Immersive Reader") +
-        `<p class="prose">${intro(c)}</p><h3>Your task</h3><p>${prompt}</p>` +
-        primary(
-          "mark",
-          ico(r.done ? "Check" : "Square") +
-            (r.done ? " Done" : " Mark as done"),
-        ) +
-        "<hr>" +
-        soft("next", "Next " + ico("ChevronRight"))
-      );
+      return lessonPage(c, r);
     case "reader":
       return (
         head("Immersive Reader") +
@@ -437,11 +342,10 @@ function screenContent(p, c, r) {
         row("annTask", "FilePenLine", task, deadline(c))
       );
     case "assignments":
-      return head("Assignments") + assignmentRow;
+      return assignmentList(c, r);
     case "task":
       return (
-        head("Assignment") +
-        details +
+        assignmentHeader(c, r) +
         soft("dates", "Availability details") +
         (selected === "dates"
           ? note(
@@ -476,35 +380,10 @@ function screenContent(p, c, r) {
       );
     case "submission":
       return (
-        head(task) +
-        `<p>${prompt}</p><div class="filter">${[
-          ["upload", "File Upload"],
-          ["text", "Text Entry"],
-          ["cloud", "Microsoft 365"],
-        ]
-          .map(([k, l]) => ctl(k, l, r.mode === k ? "picked" : ""))
-          .join("")}</div>` +
+        assignmentHeader(c, r) +
+        submissionTabs(r) +
         (r.mode === "upload"
-          ? types +
-            (r.rejected
-              ? note(
-                  "Upload rejected · PDF is not accepted. Check the file types and choose a replacement.",
-                  "warn",
-                )
-              : "") +
-            r.files
-              .map(
-                (f, i) =>
-                  `<div class="listLine">${ico("FileText")}${f}${ctl("remove" + i, "Remove")}</div>`,
-              )
-              .join("") +
-            (sim.picker
-              ? filePicker(c, r)
-              : soft(
-                  r.files.length ? "addFile" : "choose",
-                  ico("Folder") +
-                    (r.files.length ? " Add another file" : " Choose file"),
-                ))
+          ? uploadPanel(c, r, types)
           : r.mode === "cloud"
             ? r.word
               ? row(
@@ -537,8 +416,16 @@ function screenContent(p, c, r) {
                   .join(
                     "",
                   )}</div><p>${r.bold ? "<b>" + task + "</b>" : "<mark>" + task + "</mark>"}</p><div class="listLine">${r.list ? "• " : ""}${field("text", prompt, true, r.text)}</div>${r.link ? ctl("external", resource) : ""}${soft("saveText", "Save draft")}${r.text ? note("Draft saved · ready to submit.", "positive") : ""}</div>`
-              : note("Choose how you would like to submit.")) +
-        (r.mode && !sim.picker ? primary("submit", "Submit Assignment") : "")
+              : r.mode === "studio"
+                ? studioPanel(r)
+                : note("Choose how you would like to submit.")) +
+        (r.mode && !sim.picker
+          ? '<div class="submitBar">' +
+            soft("task", "‹ Previous") +
+            primary("submit", "Submit Assignment") +
+            soft("assignments", "Next ›") +
+            "</div>"
+          : "")
       );
     case "receipt":
     case "result":
@@ -568,7 +455,8 @@ function screenContent(p, c, r) {
       );
     case "grades":
       return (
-        head("Grades") +
+        head("Marks") +
+        '<div class="marksHeader">Assignment <span>Status / Mark</span></div>' +
         row("missing", "CircleAlert", "Reflection", "Missing") +
         (selected === "missing"
           ? note(
@@ -710,7 +598,25 @@ function simulate(k) {
     c = sc(),
     d = sim.draft;
   const go = (page) => {
+    if (page === "home") {
+      sim.term = null;
+      sim.reading = null;
+    }
+    if (page === "modules") sim.reading = null;
+    if (page === "home")
+      sim.history = [sim.c, ...sim.history.filter((i) => i !== sim.c)].slice(
+        0,
+        8,
+      );
+    if (sim.page === "modules") r.expanded = sim.week2;
     Object.assign(sim, {
+      drawer: null,
+      dashMenu: false,
+      hideMenu: false,
+      collapsedDetails: false,
+      showComments: false,
+      groupType: false,
+      hiddenGroups: {},
       page,
       detail: "",
       picker: false,
@@ -718,7 +624,7 @@ function simulate(k) {
       event: null,
       newEvent: false,
       week1: false,
-      week2: false,
+      week2: page === "modules" && !!r.expanded,
       week3: false,
       requirements: false,
       criterion: "",
@@ -726,6 +632,20 @@ function simulate(k) {
     });
   };
   const has = (key) => d[key]?.trim().length >= 3;
+  if (
+    [
+      "account",
+      "courses",
+      "history",
+      "search",
+      "help",
+      "studioTray",
+      "admin",
+    ].includes(k)
+  ) {
+    sim.drawer = sim.drawer === k ? null : k;
+    return;
+  }
   if (/^course\d/.test(k)) {
     sim.c = a;
     go("home");
@@ -758,6 +678,7 @@ function simulate(k) {
       r.rejected = false;
     }
     sim.picker = false;
+    sim.reopen = false;
   } else if (/^remove/.test(k)) r.files.splice(a, 1);
   else if (/^answer/.test(k)) r.quiz[0] = a;
   else
@@ -796,9 +717,14 @@ function simulate(k) {
       case "teacher":
         sim.teacher = true;
         break;
+      case "saveNotes":
+        r.notes = d.notes || "";
+        break;
       case "paperclip":
       case "choose":
       case "addFile":
+        sim.fileSelection = null;
+        sim.folder = "Documents";
         sim.picker = true;
         break;
       case "cancelFile":
@@ -819,6 +745,13 @@ function simulate(k) {
         go("lesson");
         break;
       case "next":
+        if (c.i === 2 && !lab.id && !sim.reading) {
+          sim.reading = "Wk 01 - L02 - Probability: Experiments and Outcomes";
+          go("lesson");
+          break;
+        }
+        go("resources");
+        break;
       case "closePreview":
         go("resources");
         break;
@@ -897,13 +830,15 @@ function simulate(k) {
       case "retry":
         r.files = [];
         r.types = false;
-        r.mode = "";
+        r.video = "";
+        r.mode = lab.id ? "" : "upload";
         r.attached = false;
         go("submission");
         break;
       case "formats":
         r.types = true;
         break;
+      case "studio":
       case "upload":
       case "cloud":
       case "text":
@@ -929,7 +864,9 @@ function simulate(k) {
             ? r.files.join(", ")
             : r.mode === "text"
               ? r.text
-              : r.attached && c.file + ".docx";
+              : r.mode === "studio"
+                ? r.video
+                : r.attached && c.file + ".docx";
         if (r.mode === "text" && d.text != null && !has("text"))
           return "Enter a response of at least 3 characters.";
         if (!submitted)
