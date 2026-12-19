@@ -24,7 +24,8 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8173/')
     click('tab1')
-    click('start13')
+    assert page.locator('[data-a=start13]').is_disabled()
+    page.evaluate('start(13)')
     assert page.locator('dialog').is_visible()
     click('close')
     click('tab0')
@@ -43,6 +44,15 @@ with sync_playwright() as pw:
         page.locator('.option').filter(has_text=page.evaluate('skill().answers[0]')).first.click()
         assert page.evaluate('lab.passed')
         click('skills')
+        if num < 30:
+            card = page.locator('[data-a=start'+str(num+1)+']')
+            assert card.is_enabled() and 'Unlocked!' in card.inner_text()
+            assert card.locator('.unlockVeil').count() == 1
+            assert page.locator('.currentSkill').count() == 1
+        else:
+            assert page.locator('.currentSkill, .locked, .unlockVeil').count() == 0
+        if num in (12,24):
+            click('tab'+str(0 if num==12 else 1))
         click('start'+str(num))
         assert page.evaluate('lab.stage') == 1
         click('skills')

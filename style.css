@@ -745,7 +745,7 @@ dialog .actions {
   .reward:hover {
     filter: brightness(0.96);
   }
-  button.card:hover {
+  button.card:enabled:hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 20px #3017850e;
     border-color: #b8adfd;
@@ -1280,5 +1280,173 @@ dialog .actions {
   to {
     opacity: 0;
     transform: scale(1) rotate(15deg);
+  }
+}
+
+/* The heading and prerequisite remain readable through the locked state. */
+.skillGrid .skill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.skillGrid .number {
+  font: 600 14px Mono;
+  color: var(--tone);
+  margin-right: 4px;
+}
+.skillFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.skillFoot .link {
+  color: var(--tone);
+  margin-right: auto;
+  font-size: 14px;
+}
+.currentSkill {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 3px var(--wash);
+}
+.currentSkill .skillState {
+  color: var(--tone);
+  background: var(--wash);
+}
+.mastered .skillState {
+  background: #e0faf1;
+  color: #07675c;
+}
+.skill.locked {
+  background: linear-gradient(150deg, white 5%, #f4f4fd);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.locked .skillArt {
+  opacity: 0.57;
+  filter: saturate(0.55);
+}
+.locked .sub {
+  filter: blur(3px);
+  opacity: 0.65;
+  user-select: none;
+}
+.locked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    165deg,
+    transparent 16%,
+    #f1f3fc40 35%,
+    #eef0fc90 76%,
+    var(--wash)
+  );
+  backdrop-filter: blur(2px);
+  mask-image: linear-gradient(160deg, #0002 10%, #0008 48%, black);
+  pointer-events: none;
+}
+.locked b,
+.locked .skillState,
+.locked .skillFoot {
+  position: relative;
+  z-index: 1;
+}
+.locked .skillState {
+  background: #eceef6;
+}
+.locked .skillFoot {
+  color: var(--tone);
+}
+.unlockVeil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #ffffffa1, var(--wash));
+  backdrop-filter: blur(6px);
+  color: var(--tone);
+  animation: unveil 1.3s both;
+}
+.unlockVeil svg {
+  overflow: visible;
+  filter: drop-shadow(0 4px 7px #24126222);
+  animation: lock-lift 1.2s both;
+}
+.unlockVeil .shackle {
+  transform-origin: 44px 30px;
+  animation: open-lock 1.2s both;
+}
+.revealing {
+  animation: card-glow 1.6s both;
+}
+@keyframes open-lock {
+  0%,
+  24% {
+    transform: translateY(0);
+  }
+  43%,
+  100% {
+    transform: translateY(-5px) rotate(35deg);
+  }
+}
+@keyframes lock-lift {
+  0% {
+    transform: scale(0.8);
+  }
+  23% {
+    transform: scale(1);
+  }
+  46% {
+    transform: scale(1.2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  94%,
+  100% {
+    transform: translateY(-24px) scale(0.72);
+    opacity: 0;
+  }
+}
+@keyframes unveil {
+  0%,
+  48% {
+    opacity: 1;
+  }
+  95%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes card-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px var(--wash);
+  }
+  54% {
+    box-shadow:
+      0 0 0 6px var(--wash),
+      0 5px 20px #28127825;
+  }
+}
+#stayResult {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .tabs button {
+    position: relative;
+  }
+  .tabs button > svg {
+    position: absolute;
+    right: 6px;
+    top: 6px;
   }
 }

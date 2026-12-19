@@ -6,13 +6,19 @@ An independent Year 7 tutorial for practising Canvas skills in a fictional Queen
 
 ## In the classroom
 
-Start with **Meet Pip**, take the four-task skills check, or open **Skills**. Each skill opens in **Let me try**, including replays. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. After practice, students can go straight to the knowledge check if they worked independently. A full second challenge is optional. Students returning partway through a skill can resume any required retries or their knowledge check from the coach. Completed challenges and knowledge checks in the initial skills check count towards Essentials.
+Start with **Meet Pip**, take the quick skills check, or open **Skills**. Each skill opens in **Let me try**, including replays. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. After practice, students can go straight to the knowledge check if they worked independently. A full second challenge is optional. Students returning partway through a skill can resume any required retries or their knowledge check from the coach. The quick skills check covers up to four unfinished Essentials skills in order. Students can stop any time and practise the current skill.
 
 | Pathway | Skills | Focus |
 | --- | ---: | --- |
 | Essentials | 12 | Find classes, use modules, plan work and make a first submission |
 | Proficiency | 12 | Prepare assessments, communicate, use reading tools and respond to feedback |
 | Mastery | 6 | Plan a week, manage notifications, unlock lessons, collaborate and solve problems |
+
+## Unlocking skills
+
+Skill 01 is open at the start. Pass each knowledge check to open the next card. A short animation reveals the card on the skills page, including when entering a new pathway. Select **Stay here** to keep reading the results or **See next skill** to go straight to the reveal. With reduced motion, the reveal uses a static badge and students return at their own pace.
+
+Completed cards stay open for replay. Existing saves with gaps keep their achievements. The first unfinished skill is always the next one available. Free practice remains open and unscored.
 
 ## Scoring
 
@@ -54,6 +60,7 @@ Run the end-to-end tests with Python Playwright and Chromium installed. Each scr
 
 ```sh
 python tests/journey.py
+python tests/unlocks.py
 python tests/recovery.py
 python tests/scoring.py
 python tests/feedback.py

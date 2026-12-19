@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     assert page.evaluate('lab.stage') == 1
     actions('stage2','course1','dash','todo','stage3','answer0')
     assert page.locator('.miss').is_visible()
-    actions('answer2','skills','diagnostic','test0','courses','all','course4','stage3','answer1','test1','test2','test3','test4','close')
+    actions('answer2','skills','diagnostic','test0','courses','calendar','inbox','dash','stage3','answer0','test1','skills')
     assert page.evaluate('[total(),xp()]')==[2,225]
     actions('free','course1','assignments','task','begin','upload','submit')
     assert 'Choose a file' in page.locator('#toast').inner_text()

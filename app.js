@@ -29,6 +29,7 @@ function blank() {
     ready: {},
     advance: {},
     last: 1,
+    reveal: 0,
     sound: true,
     mistakeSounds: true,
     contrast: false,
@@ -63,6 +64,7 @@ let route = "home",
   tab = 0,
   lab = null,
   autoTimer,
+  returnTimer,
   toastTimer,
   speechTimer,
   ctx;
@@ -83,7 +85,7 @@ const ids = (t) =>
   lessons[0].map((_, i) => i + 1).filter((i) => pathOf(i) === t);
 const count = (t) => ids(t).filter(done).length;
 const complete = (t) => count(t) === ids(t).length;
-const unlocked = (t) => !t || complete(t - 1);
+const unlocked = (t) => !t || (complete(t - 1) && unlocked(t - 1));
 const total = () => count(0) + count(1) + count(2);
 const skillXP = (id) =>
   (done(id) ? independentXP : profile.advance[id] || 0) +
@@ -108,6 +110,12 @@ function payout(amount) {
     : "";
 }
 const nextId = () => lessons[0].findIndex((_, i) => !done(i + 1)) + 1;
+// Old saves can have gaps from the previous diagnostic. Preserve completed
+// skills, but require every earlier skill before starting a new one.
+const canOpen = (id) => done(id) || id === nextId();
+const skillNumber = (id) => String(id).padStart(2, "0");
+const reducedMotion = () =>
+  profile.motion || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const shop = [
   ["Lilac trail", 0, "#efebff", "#d7cdff"],
   ["Ocean breeze", 20, "#dcf8ff", "#9fe4fb"],
@@ -254,36 +262,94 @@ function render() {
  <footer class="between"><span>${ico("Monitor", 16)} ${saved ? "Progress saves automatically. Use the same device and browser profile next time." : "Storage unavailable. Progress is temporary."}</span>${btn("help", "How it works " + ico("CircleHelp", 16), "link")}</footer></main>`;
 }
 function homePage() {
-  const resume = (xp() || progress(profile.last).length) && nextId();
-  const next =
-    !done(profile.last) && unlocked(pathOf(profile.last))
-      ? profile.last
-      : nextId();
+  const next = nextId();
+  const resume = (xp() || progress(next).length) && next;
   return `<section class="hero"><div><h2>QLearn <em>Quest.</em></h2><h3>Explore. Practise. Master.</h3>
- <p>${resume ? "Up next · " + lessons[0][next - 1].title + ". Pick up where you left off in your practice school." : total() === 30 ? "You’ve mastered all 30 skills. Revisit a lesson or explore the practice school." : "Try a quick skills check or start with the basics in a simulated QLearn classroom."}</p>
- <div class="actions">${resume ? btn("start" + next, "Continue learning " + nextArrow, "primary") + btn("skills", "View skills " + ico("BookOpen", 17), "secondary") : total() === 30 ? btn("achievements", "View achievements " + nextArrow, "primary") + btn("free", "Practice QLearn", "secondary") : btn("diagnostic", "Try the skills check " + nextArrow, "primary") + btn("start1", "Start learning " + ico("BookOpen", 17), "secondary")}</div></div>
+ <p>${resume ? "Up next · " + lessons[0][next - 1].title + ". Pick up where you left off in your practice school." : total() === 30 ? "You’ve mastered all 30 skills. Revisit a lesson or explore the practice school." : "Start with your first QLearn skill. Complete each skill to unlock the next one."}</p>
+ <div class="actions">${resume ? btn(profile.reveal === next ? "skills" : "start" + next, "Continue learning " + nextArrow, "primary") + btn("skills", "View skills " + ico("BookOpen", 17), "secondary") : total() === 30 ? btn("achievements", "View achievements " + nextArrow, "primary") + btn("free", "Practice QLearn", "secondary") : btn("start1", "Start learning " + nextArrow, "primary") + btn("diagnostic", "Try the skills check " + ico("Target", 17), "secondary")}</div></div>
  <div class="trail">${art()}</div></section>
  <div class="between heading"><h2>Your pathways</h2>${btn("skills", "View all skills " + nextArrow, "link")}</div>
  <div class="grid">${paths.map(([name, desc], i) => btn("tab" + i, `<span class="pathHead">${badge(i)}<span><b>QLearn ${name}</b><span class="sub">${unlocked(i) ? desc : ico("Lock", 14) + " Unlock with " + paths[i - 1][0]}</span></span>${ico("ChevronRight")}</span>${meter(count(i), ids(i).length)}`, "card path t" + i)).join("")}</div>
  <h2 class="heading">Explore</h2><div class="grid duo">${btn("intro", art() + '<span><b>Meet Pip</b><span class="sub">New to QLearn? Start here</span></span>' + ico("ChevronRight"), "card pathHead")}${btn("free", art("map") + '<span><b>Practice QLearn</b><span class="sub">Explore freely in a simulated school</span></span>' + ico("ChevronRight"), "card pathHead")}</div>`;
 }
+function skillCard(id) {
+  const l = lessons[0][id - 1],
+    number = skillNumber(id);
+  const locked = !canOpen(id),
+    completed = done(id);
+  const prior = skillNumber(id - 1);
+  const status = locked
+    ? ico("Lock", 14) + " Locked"
+    : completed
+      ? ico("CircleCheck", 15) + " Independent"
+      : pending(id).length
+        ? pending(id).length + " to retry"
+        : profile.ready[id] != null
+          ? "Check ready"
+          : "Up next";
+  const action = completed
+    ? "Practise again"
+    : progress(id).length
+      ? "Continue"
+      : "Open skill";
+  const attrs = locked
+    ? `disabled aria-label="Skill ${number}, ${esc(l.title)}. Locked until you finish skill ${prior}."`
+    : "";
+  return btn(
+    "start" + id,
+    `
+    <span class="between">
+      <span class="skillArt">${art(id % 3 === 0 ? "map" : "pip")}<i>${ico(l.icon, 17)}</i></span>
+      <small class="skillState">${status}</small>
+    </span>
+    <b><span class="number">${number}</span> ${l.title}</b>
+    <span class="sub">${l.description}</span>
+    <span class="skillFoot">${locked ? ico("Lock", 16) + " Complete skill " + prior : `<span class="link">${action} ${nextArrow}</span><span>${Math.ceil(l.steps.length * 0.48 + 1)} min</span>`}</span>
+    `,
+    `card skill t${pathOf(id)} ${locked ? "locked" : completed ? "mastered" : "currentSkill"}`,
+    attrs,
+  );
+}
 function skillPage() {
-  const open = unlocked(tab);
-  return `<nav class="tabs">${paths.map(([name], i) => btn("tab" + i, badge(i) + "QLearn " + name, "t" + i + (i === tab ? " selected" : ""))).join("")}</nav>
- <div class="between heading"><div><h2>QLearn ${paths[tab][0]} · ${count(tab)} / ${ids(tab).length}</h2><p>${open ? paths[tab][2] : "Complete QLearn " + paths[tab - 1][0] + " to unlock this pathway. You can preview the skills below."}</p></div>
- ${!open ? btn("tab" + (tab - 1), "Go to " + paths[tab - 1][0] + nextArrow, "primary") : tab === 0 ? btn("diagnostic", "Skills check " + ico("Target"), "pale") : ""}</div>
- <div class="grid">${ids(tab)
-   .map((id) => {
-     const l = lessons[0][id - 1],
-       locked = !open;
-     return btn(
-       "start" + id,
-       `<span class="between"><span class="skillArt">${art(id % 3 === 0 ? "map" : "pip")}<i>${ico(l.icon, 17)}</i></span><small>${locked ? ico("Lock", 14) + " Locked" : done(id) ? ico("Check", 15) + " Independent" : pending(id).length ? pending(id).length + " to retry" : profile.ready[id] != null ? "Check ready" : Math.ceil(l.steps.length * 0.48 + 1) + " min"}</small></span>
- <b>${l.title}</b><span class="sub">${l.description}</span><span class="link">${locked ? "Preview" : done(id) ? "Practise again" : progress(id).length ? "Continue" : "Open skill"} ${nextArrow}</span>`,
-       "card skill t" + tab,
-     );
-   })
-   .join("")}</div>`;
+  const open = unlocked(tab),
+    next = nextId();
+  const hint = complete(tab)
+    ? "All skills complete. Choose any card to practise again."
+    : open
+      ? "Complete each skill and its knowledge check to unlock the next card."
+      : "Finish QLearn " + paths[tab - 1][0] + " to unlock this pathway.";
+  return `<nav class="tabs" aria-label="Pathways">${paths.map(([name], i) => btn("tab" + i, badge(i) + "QLearn " + name + (!unlocked(i) ? ico("Lock", 14) : ""), "t" + i + (i === tab ? " selected" : ""), `aria-pressed="${i === tab}"`)).join("")}</nav>
+ <div class="between heading"><div><h2>QLearn ${paths[tab][0]} · ${count(tab)} / ${ids(tab).length}</h2><p>${hint}</p></div>
+ ${!open ? btn("tab" + pathOf(next), "Go to " + paths[pathOf(next)][0] + nextArrow, "primary") : tab === 0 && !complete(0) ? btn("diagnostic", "Skills check " + ico("Target"), "pale") : ""}</div>
+ <div class="grid skillGrid">${ids(tab).map(skillCard).join("")}</div>`;
+}
+function revealSkill(id) {
+  const card = $('.skill[data-a="start' + id + '"]');
+  if (!card || card.disabled || done(id)) return;
+  profile.reveal = 0;
+  save();
+  const label = card.querySelector(".skillState");
+  label.innerHTML = ico("Sparkles", 15) + " Unlocked!";
+  card.scrollIntoView({ block: "center", behavior: "instant" });
+  card.focus({ preventScroll: true });
+  if (reducedMotion()) return;
+  // Keep the real button active throughout the reveal. Only the decorative
+  // layer blurs, so keyboard and pointer users can start immediately.
+  const veil = document.createElement("span");
+  veil.className = "unlockVeil";
+  veil.setAttribute("aria-hidden", "true");
+  veil.innerHTML = `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <path class="shackle" d="M20 31V20a12 12 0 0124 0v11" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+  <rect x="11" y="26" width="42" height="32" rx="8" fill="currentColor"/>
+  <path d="M32 41v6" stroke="white" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="40" r="4" fill="white"/>
+ </svg>`;
+  card.append(veil);
+  card.classList.add("revealing");
+  const clearVeil = (event) => {
+    if (event.target === veil) veil.remove();
+  };
+  veil.addEventListener("animationend", clearVeil);
+  veil.addEventListener("animationcancel", clearVeil);
 }
 function achievementsPage() {
   return `<div class="grid">${paths.map(([title, , , award], i) => `<section class="card path t${i}"><span class="pathHead">${badge(i)}<span><b>${award}</b><span class="sub">${complete(i) ? "Earned" : "Complete " + title}</span></span>${ico(complete(i) ? "Check" : "Lock")}</span>${meter(count(i), ids(i).length)}</section>`).join("")}</div>
@@ -316,7 +382,13 @@ function achievementsPage() {
 function shopPage() {
   return `<h2>Home themes</h2><p>Earn one coin for every 5 XP. Choose a background for Pip.</p><div class="grid">${shop.map(([n, cost, bg, halo], i) => `<section class="card theme"><div style="background:radial-gradient(circle,${halo} 0 56px,${bg} 57px)">${art()}</div><b>${n}</b>${btn("buy" + i, i === profile.theme ? "Equipped " + ico("Check") : !i || profile.bought.includes(i) ? "Equip" : "Buy · " + cost + " coins", "pale", i === profile.theme ? "disabled" : "")}</section>`).join("")}</div>`;
 }
-function navigate(to) {
+function navigate(to, explicitTab = false) {
+  clearTimeout(returnTimer);
+  const reveal =
+    to === "skills" && profile.reveal === nextId() ? profile.reveal : 0;
+  if (to === "skills" && !explicitTab && reveal) tab = pathOf(reveal);
+  else if (to === "skills" && !explicitTab && !lab && nextId())
+    tab = pathOf(nextId());
   clearTimeout(autoTimer);
   stopReading();
   lab = null;
@@ -324,6 +396,7 @@ function navigate(to) {
   route = to;
   render();
   window.scrollTo(0, 0);
+  if (reveal && tab === pathOf(reveal)) revealSkill(reveal);
 }
 function settings() {
   popup(
@@ -344,30 +417,36 @@ function settings() {
     btn("reset", "Reset progress", "danger") + btn("close", "Done", "primary"),
   );
 }
+let tests = [];
 function diagnostic() {
+  tests = ids(0)
+    .filter((id) => !done(id))
+    .slice(0, 4);
+  if (!tests.length) return navigate("skills");
   popup(
     "Quick skills check",
-    `<p>Try four practical challenges without the walkthrough. Each finished challenge and knowledge check earns full credit for that skill. Skip a task to learn it later.</p>${tests.map((id) => `<div class="record">${ico(done(id) ? "Check" : "Target")}${lessons[1][id - 1].title}</div>`).join("")}`,
+    `<p>Try your next Essentials skills in order, without the walkthrough. Pass each task and its knowledge check to unlock the next. You can stop and practise at any time.</p>${tests.map((id) => `<div class="record">${ico("Target")}${lessons[1][id - 1].title}</div>`).join("")}`,
     btn("close", "Maybe later", "secondary") +
       btn("test0", "Begin check " + nextArrow, "primary"),
   );
 }
-const tests = [3, 6, 10, 12];
 const skill = () => lessons[lab.variant][lab.id - 1];
 const target = () => skill().steps[lab.step];
 function start(id, stage = 1, test = null, practice = null) {
   clearTimeout(autoTimer);
   stopReading();
-  if (id && !unlocked(pathOf(id))) {
-    const l = lessons[0][id - 1];
+  clearTimeout(returnTimer);
+  if (id && !canOpen(id)) {
+    const next = nextId();
     popup(
-      l.title,
-      `<p>${l.description}</p><p>Complete QLearn ${paths[pathOf(id) - 1][0]} to unlock this skill.</p>`,
-      btn("tab" + (pathOf(id) - 1), "View previous pathway", "primary"),
+      "Skill locked",
+      `<p>Complete skill ${skillNumber(next)} · ${lessons[0][next - 1].title} to keep moving through the pathway.</p>`,
+      btn("tab" + pathOf(next), "View pathway", "primary"),
     );
     return;
   }
   if (id) {
+    if (profile.reveal === id) profile.reveal = 0;
     tab = pathOf(id);
     profile.last = id;
     save();
@@ -464,7 +543,7 @@ function finish() {
 }
 function stageBar() {
   const { id, stage, test } = lab;
-  if (test !== null) return `Skills check · ${test + 1} of 4`;
+  if (test !== null) return `Skills check · ${test + 1} of ${tests.length}`;
   if (!stage) return '<span class="now">Optional demo</span>';
   const order = stage === 2 || pending(id).length ? [1, 2, 3] : [1, 3];
   return order
@@ -626,7 +705,7 @@ function coach() {
  ${demo && target().value ? note("Example · " + Object.values(target().value).map(esc).join(" / ")) : ""}
  ${hint ? note((guide ? "Look for the highlighted control. " : target().hint + " ") + (target().value ? "Try “" + Object.values(target().value).join(" / ") + "”" : "")) : ""}
  ${wrong ? note(wrong, "mistakeNote") : ""}</div>
- <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : "Resume demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("test" + (test + 1), "Skip this task " + nextArrow, "pale")}${guide || review ? btn("show", ico("Eye") + "Show me", "secondary") : ""}${guide ? btn("demo", ico("Play") + "Watch demo", "secondary") : ""}`}
+ <div class="coachButtons">${demo ? `${btn("play", ico(playing ? "Pause" : "Play") + (playing ? "Pause" : "Resume demo"), "primary")}${btn("advance", "Next step " + nextArrow, "pale")}${btn("stage1", "Let me try " + ico("MousePointer2", 16), "link")}` : lab.detour ? btn("undo", ico("Undo2") + "Back to task", "primary") : `${test === null ? btn("hint", ico("Lightbulb") + (hint ? "Hide hint" : "Show hint"), "pale") : btn("skills", "Stop and practise", "pale")}${guide || review ? btn("show", ico("Eye") + "Show me", "secondary") : ""}${guide ? btn("demo", ico("Play") + "Watch demo", "secondary") : ""}`}
  ${resume ? btn("stage" + (left ? 2 : 3), left ? "Retry " + left + (left === 1 ? " step" : " steps") : "Resume knowledge check", "primary") : ""}
  ${btn("restart", ico("RotateCcw", 15) + (demo ? "Restart demo" : review ? "Reset step" : "Reset lab"), "link")}</div>
  ${!demo && test === null && !done(id) ? `<div class="helpNote">${explanation}</div>` : ""}`
@@ -716,7 +795,8 @@ function knowledge() {
  <p>${l.reason}</p>${lab.repeat ? '<p class="gain">Already mastered · great revision!</p>' : payout(lab.reward)}
  <p class="resultSummary">${ico("CircleCheck", 17)} Independent · ${skillXP(lab.id)} XP for this skill</p>
  ${award && tab < 2 ? note("QLearn " + paths[tab + 1][0] + " unlocked!", "positive") : ""}
- <div class="actions">${btn("skills", "View skills", "secondary")}${lab.test !== null ? btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("start" + next, "Next skill " + nextArrow, "primary") : btn("achievements", "View achievements " + nextArrow, "primary")}</div></div>`;
+ <div class="actions">${lab.test !== null && lab.test + 1 < tests.length ? btn("skills", "View skills", "secondary") + btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("skills", lab.repeat ? "View skills" : "See next skill " + nextArrow, "primary") : btn("skills", "View skills", "secondary") + btn("achievements", "View achievements " + nextArrow, "primary")}</div>
+ ${lab.returning ? `<div id="stayResult">Returning to skills… ${btn("stay", "Stay here", "link")}</div>` : ""}</div>`;
   }
   return `<div class="card check">${art()}<strong>Knowledge check</strong><h2>${l.question}</h2>
  ${[0, 1, 2].map((i) => btn("answer" + i, ico(lab.failed === i ? "CircleAlert" : "Circle") + l.answers[(i - correct + 3) % 3], "option" + (lab.failed === i ? " miss" : ""))).join("")}
@@ -855,18 +935,19 @@ function handle(k) {
   if (modal.open) modal.close();
   if (k.startsWith("tab")) {
     tab = i;
-    navigate("skills");
+    navigate("skills", true);
     return;
   }
   if (k.startsWith("start")) return start(i);
   if (k.startsWith("test")) {
     if (i < tests.length) return start(tests[i], 2, i);
     navigate("skills");
-    popup(
-      "Skills check finished",
-      `<p>You’ve mastered ${tests.filter(done).length} of the 4 check skills. Your progress is saved. Practise any remaining skills at your own pace.</p>`,
-      btn("close", "View skills", "primary"),
-    );
+    return;
+  }
+  if (k === "stay") {
+    clearTimeout(returnTimer);
+    lab.returning = false;
+    $("#stayResult")?.remove();
     return;
   }
   if (k.startsWith("stage")) {
@@ -889,6 +970,16 @@ function handle(k) {
       delete profile.ready[lab.id];
       delete profile.advance[lab.id];
       lab.reward = xp() - before;
+      if (!lab.repeat) profile.reveal = nextId();
+      if (
+        !lab.repeat &&
+        profile.reveal &&
+        lab.test === null &&
+        !reducedMotion()
+      ) {
+        lab.returning = true;
+        returnTimer = setTimeout(() => navigate("skills"), 4200);
+      }
       save();
     } else lab.failed = i;
     renderLab();
@@ -948,9 +1039,9 @@ function handle(k) {
     case "help":
       popup(
         "How it works",
-        "<p>Choose an Essentials skill. Start in Let me try. Use the side panel for a hint, help with one step or an optional demo. Then complete the knowledge check. </p><p>" +
+        "<p>Start with the first unlocked skill in Let me try. Use the side panel for a hint, help with one step or an optional demo. Then complete the knowledge check. </p><p>" +
           scoringText +
-          " Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The skills check lets you demonstrate four Essentials skills directly.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
+          " Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The quick check follows the same order. Completed skills stay open for practice.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
         btn("close", "Got it", "primary"),
       );
       break;
@@ -1020,6 +1111,7 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.s) act(b.dataset.s);
   if (e.detail === 0 && !b.isConnected && !modal.open) {
     const anchor =
+      $(".currentSkill:focus") ||
       $(".needs-input") ||
       $(".spot") ||
       $(".end button") ||
