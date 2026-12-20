@@ -1,0 +1,1315 @@
+/* Rewards occupy the full viewport while the lesson stays mounted underneath. */
+body:has(dialog[open] #rewardStore) {
+  overflow: hidden;
+}
+dialog:has(#rewardStore) {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: var(--bg);
+  overscroll-behavior: contain;
+  animation: none;
+}
+#rewardStore,
+.rpSummary,
+.rpSpark,
+.rpUnlock {
+  --body: Inter, Arial, sans-serif;
+  --display: var(--head);
+  --nav: 600 14px/1.4 var(--body);
+  --section: 650 clamp(21px, 2.2vw, 24px)/1.25 var(--display);
+  --border: var(--line);
+  --good: #066a60;
+  --success: #e2faf5;
+  --warning: #815200;
+  --cream: var(--gold);
+  --hover: var(--deep);
+  --lavender: var(--lav);
+}
+.rsRead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#rewardStore .coin {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffbf47;
+  color: var(--warning);
+  border: 2px solid #e99c10;
+  font-size: 11px;
+  flex: none;
+}
+#rewardStore {
+  font: 15px/1.45 var(--body);
+  color: var(--ink);
+}
+.rsWidth {
+  width: min(1200px, 90%);
+  margin: auto;
+}
+.rsLine,
+.rsRow,
+.rsTag,
+.rsWallet,
+.rsPrice,
+.rsStatus,
+.rsLinks,
+.rsGood {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rsLine {
+  justify-content: space-between;
+}
+.rsTop {
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.rsTop .rsWidth {
+  min-height: 70px;
+}
+#rewardStore button {
+  font: var(--nav);
+  gap: 7px;
+  min-height: 38px;
+  padding: 9px 13px;
+  border-radius: 11px;
+}
+#rewardStore .rsLogo {
+  font: 700 22px var(--display);
+  letter-spacing: -1px;
+  padding: 0;
+}
+#rewardStore button:enabled:hover {
+  background-color: var(--lav);
+}
+#rewardStore .rsActive:enabled:hover,
+#rewardStore .rsPrimary:enabled:hover {
+  background: var(--deep);
+}
+#rewardStore button:disabled {
+  background: #e7e8ef;
+  color: #575b73;
+}
+#rewardStore .rsLogo:hover {
+  background: none;
+}
+#rewardStore .rsLogo {
+  white-space: nowrap;
+}
+.rsLinks,
+.rsTabs {
+  color: #4e516c;
+}
+.rsCurrent {
+  background: var(--lavender);
+  color: var(--purple);
+}
+.rsWallet {
+  font-weight: 730;
+  background: var(--cream);
+  padding: 9px 14px;
+  border-radius: 28px;
+  white-space: nowrap;
+}
+#rewardStore .rsAvatar {
+  padding: 0;
+  border-radius: 50%;
+  background: #efeaff;
+}
+.rsAvatar img {
+  width: 41px;
+}
+#rewardStore .rsExit {
+  padding: 7px;
+  color: var(--muted);
+}
+#rewardStore h1 {
+  font: 700 clamp(28px, 3.2vw, 36px)/1.18 var(--display);
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+#rewardStore h2 {
+  font: var(--section);
+}
+#rewardStore p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.rsTitle {
+  margin: 24px 0 19px;
+}
+#rewardStore .rsWhite {
+  background: white;
+  color: var(--purple);
+  border: 1px solid #ddd8f6;
+  padding: 11px 16px;
+}
+#rewardStore .rsWhite:hover {
+  background: var(--lavender);
+  border-color: var(--purple);
+}
+.rsHero {
+  background: linear-gradient(110deg, #231b55 12%, #4935a4 52%, #8e76ff);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  border-radius: 22px;
+  padding: 30px 36px;
+}
+.rsTag {
+  font-weight: 730;
+  color: #83fae1;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+#rewardStore .rsHero h2 {
+  font: 700 clamp(32px, 3.65vw, 44px)/1.22 var(--display);
+  margin: 10px 0 5px;
+}
+#rewardStore .rsHero p {
+  color: #edeaff;
+  margin: 0 0 22px;
+  font-size: 16px;
+}
+.rsHero .rsRow {
+  font-weight: 660;
+}
+#rewardStore .rsHero button {
+  color: #281963;
+  border: 0;
+  padding: 13px 18px;
+  margin-right: 12px;
+}
+.rsOrbit {
+  position: absolute;
+  width: min(33%, 364px);
+  right: 10%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-4deg);
+  filter: drop-shadow(3px 14px 11px #170c4b38);
+  z-index: -1;
+}
+.rsLandscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.rsSwirl {
+  position: absolute;
+  right: 3%;
+  top: 18%;
+  width: 51%;
+  height: 64%;
+  border-radius: 100%;
+  border: 1.3px dashed #b5a7ff;
+  transform: rotate(-15deg);
+  z-index: -1;
+}
+.rsTabs {
+  margin: 24px 0 17px;
+  flex-wrap: wrap;
+}
+.rsTabs .rsRow,
+.rsSub {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.rsSub {
+  margin-bottom: 16px;
+}
+#rewardStore .rsActive,
+#rewardStore .rsPrimary {
+  background: var(--purple);
+  color: white;
+}
+#rewardStore .rsPrimary:hover:enabled,
+#rewardStore .rsActive:hover {
+  background: var(--hover);
+}
+#rewardStore .rsFilter {
+  font-size: 13px;
+  font-weight: 570;
+  color: var(--muted);
+  padding: 8px 2px;
+}
+.rsSwitch {
+  width: 31px;
+  height: 18px;
+  border-radius: 10px;
+  background: #b7bbca;
+  padding: 3px;
+}
+.rsSwitch:before {
+  content: "";
+  background: white;
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+[aria-checked="true"] .rsSwitch {
+  background: var(--purple);
+}
+[aria-checked="true"] .rsSwitch:before {
+  margin-left: auto;
+}
+.rsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+#rewardStore .rsCard {
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 3px 4px #11133805;
+  flex-direction: column;
+  gap: 0;
+  justify-content: flex-start;
+  text-align: left;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s;
+}
+#rewardStore .rsCard.wearing {
+  border: 2px solid var(--good);
+  padding: 9px;
+}
+#rewardStore .rsCard:enabled:hover {
+  background: white;
+  transform: translateY(-3px);
+  border-color: var(--purple);
+  box-shadow: 0 6px 16px #432f8414;
+}
+.rsPic,
+.rsSample {
+  width: 100%;
+  height: 135px;
+  overflow: hidden;
+  border-radius: 11px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #ebe7ff;
+}
+.rsPic > svg {
+  max-width: 100%;
+}
+.rsPic > .pal {
+  width: 143px;
+  position: absolute;
+  top: -5px;
+}
+.rsPic[data-slot="Assistant"],
+.rsSample[data-slot="Assistant"],
+.rsPic[data-slot="Name"] {
+  background: #d6f8ef;
+}
+.rsPic[data-slot="Frame"],
+.rsSample[data-slot="Frame"],
+.rsPic[data-slot="Sticker"] {
+  background: #ffedc3;
+}
+.rsPic[data-slot="Effect"],
+.rsSample[data-slot="Effect"],
+.rsPic[data-slot="Accessory"] {
+  background: #ffe3ef;
+}
+.rsPic[data-slot="Theme"] {
+  background: #34344e;
+}
+.rsPic > .rpBadge {
+  transform: scale(2.3);
+}
+.rsInfo {
+  padding: 12px 5px 6px;
+  width: 100%;
+}
+.rsInfo small {
+  font-size: 12px;
+  color: #5d6076;
+  font-weight: 530;
+}
+.rsInfo b {
+  font: 700 18px/1.2 var(--display);
+  letter-spacing: -0.45px;
+  overflow-wrap: anywhere;
+}
+.rsInfo .rsLine {
+  margin-top: 3px;
+}
+.rsStatus,
+.rsPrice {
+  font-weight: 710;
+  gap: 5px;
+  white-space: nowrap;
+}
+.rsStatus {
+  font-size: 13px;
+  color: var(--good);
+}
+.rsStatus .rsPrice {
+  font-size: 14px;
+  color: var(--ink);
+}
+.rsSaved {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: var(--warning);
+  border-radius: 50%;
+  background: var(--cream);
+  padding: 6px;
+}
+.rsSaved svg {
+  fill: #ffbf47;
+}
+#rewardStore .rsText {
+  color: var(--purple);
+}
+.rsStrip {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+#rewardStore .rsFoot {
+  font-size: 13px;
+  padding: 30px 0;
+  text-align: center;
+}
+.rsGroup {
+  margin: 32px 0;
+}
+.rsGroup > .rsLine {
+  margin-bottom: 12px;
+}
+.rsEmpty {
+  text-align: center;
+  padding: 38px 0;
+}
+#rewardStore .rsEmpty p {
+  margin: 10px 0 20px;
+}
+.rsBody {
+  animation: rsAppear 180ms ease-out;
+}
+@keyframes rsAppear {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+}
+.rsBack {
+  margin: 20px 0;
+}
+.rsDetail {
+  background: white;
+  padding: 24px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(20px, 3vw, 44px);
+  align-items: center;
+}
+.rsSample {
+  height: 100%;
+  min-height: 350px;
+  min-width: 0;
+  border-radius: 16px;
+}
+.rsSample > .pal {
+  width: min(100%, 310px);
+}
+.rsSample > .rpIdentity {
+  transform: scale(1.28);
+}
+.rsSample > svg {
+  width: 88%;
+  height: 80%;
+}
+.rsCopy {
+  min-width: 0;
+  padding: 10px 10px 10px 0;
+}
+.rsCopy > small {
+  font-weight: 660;
+  color: var(--hover);
+}
+.rsCopy h1 {
+  margin: 8px 0 12px;
+}
+.rsOptions {
+  margin-top: 20px;
+  display: grid;
+  gap: 9px;
+}
+.rsOptions .rsLine {
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.rsOptions strong {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 17px;
+}
+.rsOptions small {
+  color: var(--muted);
+  font-size: 13px;
+}
+#rewardStore .rsOptions button {
+  min-height: 45px;
+}
+#rewardStore .rsGood {
+  background: var(--success);
+  padding: 12px;
+  border-radius: 12px;
+  color: var(--good);
+  font-weight: 650;
+  margin: 12px 0;
+}
+#rewardStore .rsCopy p + p {
+  margin-top: 12px;
+}
+.rpAccent {
+  padding: 20px;
+  border-radius: 14px;
+  color: white;
+}
+/* Mascot, profile and savings widgets are shared with the dashboard. */
+.pal {
+  position: relative;
+  aspect-ratio: 1;
+  display: block;
+  flex: none;
+}
+.pal > .pet,
+.pal > svg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  transform: none !important;
+  margin: 0 !important;
+  float: none !important;
+  pointer-events: none;
+}
+.pal.mint .pet {
+  filter: hue-rotate(-100deg);
+}
+.pal.gold .pet {
+  filter: sepia(1) saturate(4);
+}
+.pal.coral .pet {
+  filter: hue-rotate(95deg);
+}
+.rpIdentity,
+.rpSummary,
+.rpGoal,
+.rpBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.rpIdentity {
+  --size: 54px;
+  border-radius: 14px;
+  padding: 10px 16px;
+  background: var(--tint);
+  max-width: 100%;
+  min-width: 0;
+}
+.rpIdentity b {
+  color: var(--name);
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rpIdentity.rpBanner {
+  background:
+    radial-gradient(circle at 92% 16%, #fffc 0 4px, transparent 5px),
+    radial-gradient(circle at 72% 125%, #fff7 0 30%, transparent 31%),
+    linear-gradient(140deg, #ffffff99, transparent 74%), var(--tint);
+}
+.rpFace {
+  width: var(--size, 92px);
+  height: var(--size, 92px);
+  border: 4px solid white;
+  outline: 4px solid var(--ring);
+  background: #fff9;
+  border-radius: 50%;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.rpFace img.portrait {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+.rpFace i {
+  position: absolute;
+  right: -6%;
+  bottom: -10%;
+  font-size: calc(var(--size, 92px) * 0.38);
+  color: var(--ring);
+  -webkit-text-stroke: 1.5px white;
+  font-style: normal;
+  transform: rotate(12deg);
+}
+.rpFace.rpPulse {
+  animation: rpPulse 2s infinite alternate;
+}
+@keyframes rpPulse {
+  from {
+    box-shadow: 0 0 0 6px #7550ff33;
+  }
+  to {
+    box-shadow: 0 0 0 12px #7550ff66;
+  }
+}
+.rpBadge svg {
+  fill: currentColor;
+  stroke: #fff;
+  stroke-width: 1.3px;
+  filter: drop-shadow(0 2px 2px #0002);
+}
+.rpSummary {
+  margin: 16px 0;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 10px;
+}
+.hub .rpSummary button {
+  padding: 0;
+}
+.hub .rpSummary .rpGoal {
+  flex: 1;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.hub .rpSummary .rpGoal:hover {
+  box-shadow: inset 0 0 0 2px var(--purple);
+}
+.rpGoal progress {
+  min-width: 70px;
+  max-width: 100%;
+  flex: 1;
+  accent-color: var(--purple);
+}
+.rpUnlock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  font-weight: 650;
+  color: var(--good);
+}
+.rpSpark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font: bold 24px/1 var(--body);
+  pointer-events: none;
+  z-index: 5;
+}
+.rpSpark:empty {
+  width: 8px;
+  height: 13px;
+  background: currentColor;
+}
+.rpSpark[data-effect="coins"] {
+  font-size: 14px;
+  border-radius: 50%;
+  background: #ffd34e;
+  padding: 4px;
+  border: 2px solid #e7a200;
+}
+@media (max-width: 1120px) {
+  .rsWidth {
+    width: 94%;
+  }
+  #rewardStore .rsTabs button,
+  #rewardStore .rsLinks button {
+    padding: 8px;
+  }
+  .rsTabs .rsRow,
+  .rsLinks {
+    gap: 1px;
+  }
+  .rsHero {
+    padding: 25px 30px;
+  }
+}
+@media (max-width: 960px) {
+  .rsLinks button svg {
+    display: none;
+  }
+  .rsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rsTabs {
+    gap: 4px;
+  }
+  .rsDetail {
+    grid-template-columns: 1fr 1fr;
+    padding: 15px;
+  }
+  .rsSample > .rpIdentity {
+    transform: none;
+  }
+  #rewardStore .rsHero p {
+    max-width: 51%;
+  }
+}
+@media (max-width: 800px) {
+  .rsWidth {
+    width: calc(100% - 32px);
+  }
+  .rsLinks {
+    display: none;
+  }
+  .rsDetail {
+    grid-template-columns: 1fr;
+  }
+  .rsSample {
+    height: 230px;
+    min-height: 0;
+  }
+  .rsSample > .pal {
+    width: 220px;
+  }
+  .rsBack {
+    margin: 12px 0;
+  }
+  .rsHero {
+    padding: 20px;
+  }
+  .rsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rsCopy {
+    padding: 4px;
+  }
+  .rsTitle,
+  .rsGroup > .rsLine {
+    flex-wrap: wrap;
+  }
+  .rsPic .rpIdentity {
+    --size: 35px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rsPic .rpIdentity b {
+    max-width: 9ch;
+  }
+}
+@media (max-width: 540px) {
+  .rsTop .rsWidth {
+    min-height: 58px;
+  }
+  #rewardStore .rsLogo {
+    font-size: 17px;
+    gap: 3px;
+  }
+  .rsLogo .keycap {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .rsWallet {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  #rewardStore .rsAvatar {
+    display: none;
+  }
+  .rsTitle {
+    margin: 16px 0;
+  }
+  #rewardStore h1 {
+    font-size: 24px;
+  }
+  #rewardStore .rsTitle button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .rsHero {
+    padding: 17px;
+  }
+  .rsSwirl {
+    top: 15%;
+    height: 25%;
+  }
+  .rsOrbit {
+    right: 1%;
+    top: 30%;
+  }
+  #rewardStore .rsHero h2 {
+    font-size: 26px;
+    max-width: 65%;
+  }
+  #rewardStore .rsHero p {
+    display: none;
+  }
+  .rsTag {
+    font-size: 10px;
+  }
+  #rewardStore .rsHero button {
+    padding: 10px;
+    margin-right: 0;
+    font-size: 13px;
+  }
+  .rsHero .rsRow {
+    margin-top: 16px;
+    font-size: 12px;
+  }
+  .rsLandscape {
+    opacity: 0.6;
+  }
+  .rsTabs {
+    margin: 14px 0 10px;
+  }
+  #rewardStore .rsTabs button,
+  #rewardStore .rsSub button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 6px;
+  }
+  .rsInfo .rsLine {
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+  }
+  .rsInfo b {
+    font-size: 16px;
+  }
+  .rsPic {
+    height: 110px;
+  }
+  .rsPic > .pal {
+    width: 114px;
+  }
+  .rsPic .rpFace {
+    --size: 70px;
+  }
+  .rsPic .rpIdentity {
+    --size: 36px;
+    padding: 10px;
+  }
+  .rsPic > .rpBadge {
+    transform: scale(1.5);
+  }
+  .rsPic .rpIdentity .rpFace {
+    --size: 36px;
+  }
+  #rewardStore .rsCard {
+    padding: 6px;
+  }
+  #rewardStore .rsCard.wearing {
+    padding: 5px;
+  }
+  .rsInfo {
+    padding: 8px 3px;
+  }
+  .rsStrip .rsRow {
+    flex-wrap: wrap;
+  }
+  #rewardStore .rsStrip button {
+    padding: 6px;
+  }
+  .rsSample .rpIdentity {
+    --size: 42px;
+    gap: 7px;
+    padding: 10px;
+  }
+}
+
+/* Home artwork shares the preview background with the equipped banner. */
+.rpWall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+:is(.rpWall, .rpScenic)[data-wall="sky"] {
+  background: linear-gradient(
+    150deg,
+    #0d185b 10%,
+    #1545ab 30%,
+    #28c8ab 50%,
+    #82f2c7 53%,
+    #2870af 57%,
+    #382491
+  );
+}
+:is(.rpWall, .rpScenic)[data-wall="space"],
+:is(.rpWall, .rpScenic)[data-wall="galaxy"],
+:is(.rpWall, .rpScenic)[data-wall="orbitSky"] {
+  --stars:
+    radial-gradient(white 1px, transparent 1.4px) 0 0/67px 59px,
+    radial-gradient(#fff9 1px, transparent 1.5px) 15px 21px/39px 46px;
+  background:
+    var(--stars),
+    radial-gradient(ellipse at 75% 100%, #c62692, #572497 35%, #181144 75%);
+}
+:is(.rpWall, .rpScenic)[data-wall="galaxy"] {
+  background:
+    var(--stars), radial-gradient(ellipse at 70% 20%, #bb67fb, transparent 48%),
+    radial-gradient(ellipse at 30% 80%, #03a1bb, transparent 46%), #17104c;
+  animation: galaxyDrift 25s linear infinite;
+}
+@keyframes galaxyDrift {
+  to {
+    background-position:
+      134px 118px,
+      54px 67px,
+      0 0,
+      0 0,
+      0 0;
+  }
+}
+:is(.rpWall, .rpScenic)[data-wall="orbitSky"] {
+  background:
+    var(--stars),
+    radial-gradient(ellipse at 23% 115%, #281a61 28%, transparent 28.2%),
+    radial-gradient(ellipse at 85% 124%, #5340aa 35%, transparent 35.2%),
+    linear-gradient(145deg, #211653, #5f47cd 65%, #ac94ff);
+}
+:is(.rpWall, .rpScenic)[data-wall="dawn"] {
+  background:
+    radial-gradient(circle at 70% 45%, #ffea9b 12%, transparent 12.4%),
+    linear-gradient(#8560de, #ff8e89 50%, #ffbf93 59%, #734aad 60%, #21195a);
+}
+:is(.rpWall, .rpScenic)[data-wall="code"] {
+  background:
+    repeating-linear-gradient(90deg, #0d0a2fb0 0 4px, transparent 4px 12px),
+    repeating-linear-gradient(12deg, transparent 0 25px, #151737 26px 40px),
+    repeating-linear-gradient(
+      80deg,
+      #211750 0 18px,
+      #7641e0 18px 22px,
+      #201452 25px 35px,
+      #27d0c7 44px 45px
+    );
+}
+:is(.rpWall, .rpScenic)[data-wall="reef"] {
+  background:
+    radial-gradient(
+        circle at 50% 50%,
+        transparent 5px,
+        #e1ffff77 6px,
+        transparent 7px
+      )
+      12px 4px / 83px 113px,
+    radial-gradient(
+      ellipse at 30% -10%,
+      #b3ffff,
+      #0aabcb 40%,
+      #0756ac 73%,
+      #191354
+    );
+}
+:is(.rpWall, .rpScenic)[data-wall="city"] {
+  background:
+    linear-gradient(
+        90deg,
+        transparent 15%,
+        #21194d 15% 19%,
+        transparent 19% 70%,
+        #49186a 70% 74%,
+        transparent 74%
+      )
+      0 100%/28% 45% repeat-x,
+    repeating-linear-gradient(
+        90deg,
+        #38205f 0 4%,
+        #bb46fc 4.2%,
+        #291756 4.3% 7%
+      )
+      0 100%/100% 31% no-repeat,
+    radial-gradient(circle at 55% 42%, #ffde67 14%, transparent 14.4%),
+    linear-gradient(#221452, #be3bd4 36%, #fa7b86 61%, #321544);
+}
+:is(.rpWall, .rpScenic)[data-wall="peaks"] {
+  background:
+    linear-gradient(150deg, transparent 54%, #205969 54.2% 65%, #173f55 65.1%),
+    linear-gradient(31deg, #388390 41%, transparent 41.1%),
+    linear-gradient(141deg, transparent 48%, #83b8c6 48.1%),
+    radial-gradient(circle at 39% 32%, #fff3b4 9%, transparent 9.2%),
+    linear-gradient(#5c94c1, #ffded0 55%);
+}
+.mascot {
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+.rsEmpty .mascot {
+  width: 136px;
+  margin: auto;
+}
+.rsPic .rpWall:is([data-wall="orbitSky"], [data-wall="reef"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("assets/mascots/orbit.png") 74% center/auto 90% no-repeat;
+}
+.rsPic .rpWall[data-wall="reef"]::after {
+  background-image: url("assets/mascots/inky.png");
+}
+.rpScenic::before,
+.rpMiniHome .rpWall:not([data-wall^="theme"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    #17143ff2 0%,
+    #21194dcf 42%,
+    transparent 78%
+  );
+}
+.rpScenic .trail {
+  background: none;
+}
+.rpScenic,
+.hero.rpScenic p,
+.rpMiniHome .rpWall:not([data-wall^="theme"]) + b {
+  color: white;
+}
+.hero.rpScenic em {
+  color: #83fae1;
+}
+.rpScenic .pal {
+  filter: drop-shadow(2px 10px 14px #20103e44);
+}
+.rpNight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  font: 700 22px var(--display);
+}
+.rsPointer {
+  position: absolute;
+  left: 52%;
+  top: 40%;
+  pointer-events: none;
+}
+.rpPreview {
+  width: 86%;
+  max-width: 440px;
+  min-width: 0;
+  padding: 4%;
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 12px 28px #2f215a25;
+  color: var(--accent);
+}
+.rpPreview .rsLine:first-child b {
+  font-size: 17px;
+}
+.rpMiniHome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  padding: 4% 6%;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 4% 0;
+  color: var(--ink);
+}
+.rpMiniHome b {
+  position: relative;
+  font-size: clamp(17px, 2.5vw, 26px);
+  line-height: 1.15;
+}
+.rpMiniHome .pal {
+  width: 42%;
+}
+.rpPreview .rsLine:last-child span {
+  flex: 1;
+  background: white;
+  border-radius: 8px;
+  border-bottom: 4px solid var(--accent);
+  padding: 3%;
+}
+.rpPreview.night {
+  background: #1c1a36;
+  color: #c6bcff;
+}
+.rpPreview.night .rsLine:last-child span {
+  background: #312e55;
+}
+.rsOwner {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.rsEditor {
+  padding: 24px;
+  background: white;
+  max-width: 570px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  display: grid;
+  gap: 12px;
+}
+.rsEditor fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.rsEditor legend,
+.rsEditor > label {
+  font-weight: 650;
+}
+.rsEditor input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+}
+.rsEditor label span {
+  display: inline-block;
+  cursor: pointer;
+  border: 2px solid transparent;
+  margin: 6px 2px;
+  border-radius: 14px;
+}
+.rsEditor input:checked + span {
+  border-color: var(--purple);
+  background: var(--lav);
+}
+.rsEditor input:focus-visible + span {
+  outline: 3px solid #13858e;
+}
+.rsEditor .portrait {
+  width: 64px;
+}
+#rsName,
+#rsPick {
+  border: 1px solid #8589a0;
+  border-radius: 10px;
+  padding: 10px;
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  width: 100%;
+  min-width: 0;
+}
+#rsName {
+  margin-top: -6px;
+}
+#rewardStore .rsOptions p[role="status"]:empty {
+  display: none;
+}
+#rewardStore .rsOptions p[role="status"] {
+  color: var(--warning);
+}
+.rpEdit {
+  max-width: 100%;
+  color: var(--purple);
+}
+.rpEdit svg {
+  flex: none;
+}
+.rpEdit .rpIdentity {
+  min-width: 0;
+}
+.rpSummary button {
+  color: var(--purple);
+  border-radius: 14px;
+}
+.rpSummary .rpGoal {
+  color: var(--ink);
+}
+.rpSummary .rpGoal b {
+  font-size: 16px;
+}
+.coachBuddy {
+  float: right;
+  width: 54px;
+  margin: 0 0 0 4px;
+}
+.end .pal,
+.check .pal {
+  width: 95px;
+  margin: auto;
+}
+.labBar .wallet {
+  padding: 0 10px;
+}
+.labBar .wallet svg {
+  fill: none;
+  color: var(--ink);
+}
+.labBar .wallet:hover {
+  background: #ffe7a9;
+}
+#app.customPointer:has(.hub) :is(header, main, button) {
+  cursor: var(--pointer);
+}
+:where(body:not(.contrast)) #app:has(.hub) {
+  --purple: var(--accent, #6246ea);
+}
+#app.night:has(.hub) {
+  --bg: #191833;
+  --panel: #292748;
+  --line: #514f72;
+  --muted: #cecaeb;
+  --purple: #c9bcff;
+  --lav: #403965;
+  color: white;
+  background: var(--bg);
+  min-height: 100dvh;
+  display: flow-root;
+}
+#app.night:has(.hub)
+  :is(header, .card, .tabs button, .square, .stats, .rpGoal) {
+  background: var(--panel);
+  color: white;
+}
+#app.night:has(.hub)
+  :is(.reward, .stats i, .hero:not(.rpScenic), .rpIdentity, .skillArt, .badge) {
+  color: var(--ink);
+  --muted: #50556d;
+  --purple: var(--accent, #4930ba);
+}
+#app.night:has(.hub) :is(.secondary, .primary, .keycap) {
+  --purple: var(--accent, #4930ba);
+}
+#app.night .hub .skill {
+  --tone: #dcceff;
+  --wash: #433965;
+}
+#app.night .hub .locked .skillState {
+  background: #373658;
+}
+#app.night .hub .locked::after {
+  background: linear-gradient(150deg, transparent, #413e6b);
+}
+#app.night .hub :is(.passed, .supported) {
+  color: #8effde;
+}
+#app.night .hub .tabs .selected {
+  border-color: #c9bcff;
+  background: #443f69;
+}
+#app.night .hub .skillArt {
+  color: white;
+}
+#app.night .hub .skillArt i {
+  color: #191932;
+}
+#app.night:has(.hub) :is(.link, .top button):hover {
+  color: white;
+}
+#app.night .rpEdit {
+  color: #d8d2ff;
+}
+@media (max-width: 1120px) {
+  #rewardStore .rsLinks button {
+    padding: 6px;
+  }
+}
+@media (max-width: 980px) {
+  .rsLinks button svg {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .rsLinks {
+    display: none;
+  }
+  .labBar .bar {
+    gap: 6px;
+  }
+}
+@media (max-width: 720px) {
+  .rpScenic::before {
+    background: #17143fc2;
+  }
+  .rpScenic .trail {
+    right: -8%;
+  }
+  .rsAvatar {
+    display: none;
+  }
+  .rsOwner .rpIdentity {
+    --size: 44px;
+    gap: 8px;
+  }
+  .labBar .actions .reward {
+    padding: 0 9px;
+  }
+  .labWallet {
+    display: none;
+  }
+  .rpSummary .rpGoal {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 435px) {
+  .labBar .back {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .labBar .actions .reward {
+    padding: 0 7px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .rsSample .rpIdentity b {
+    max-width: 9ch;
+  }
+  #rewardStore .rsHero button {
+    padding: 9px;
+    font-size: 12px;
+  }
+  #rewardStore .rsTitle {
+    gap: 8px;
+  }
+  .rsHero .rsRow {
+    gap: 4px;
+  }
+  .rsOptions {
+    min-width: 0;
+  }
+  .rsEditor {
+    padding: 16px;
+  }
+}
+@media (max-width: 375px) {
+  .labBar .actions .reward:not(.wallet) {
+    font-size: 0;
+    gap: 0;
+  }
+}
