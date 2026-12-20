@@ -24,6 +24,7 @@ const key = "qlearn-quest-v1";
 function blank() {
   return {
     progress: {},
+    tasks: {},
     awards: {},
     supported: {},
     mastered: {},
@@ -111,6 +112,7 @@ function restoreProfile(prior) {
         result.advance[id] = advance;
     }
   }
+  result.tasks = checkpointList(prior.tasks);
   return result;
 }
 function storageNotice(message, canReload = false) {
@@ -376,7 +378,7 @@ function render() {
   app.innerHTML = `<header><div class="wrap bar">${brand()}<nav class="top">${nav.map(([k, i, n]) => btn(k, ico(i) + n, k === route ? "active" : "", k === route ? 'aria-current="page"' : "")).join("")}</nav><div class="actions">${btn("rewards", ico("Gift") + "Rewards", "reward")}${iconBtn("settings", "Settings", "Settings")}</div></div></header>
  <main class="wrap hub"><div class="between title"><h1>${title}</h1>${stats()}</div>
  ${{ home: homePage, skills: skillPage, mastery: masteryPage, achievements: achievementsPage }[route]()}
- <footer class="between"><span>${ico("Monitor", 16)} ${saved ? "Progress saves automatically. Use the same device and browser profile next time." : "Storage unavailable. Progress is temporary."}</span>${btn("help", "How it works " + ico("CircleHelp", 16), "link")}</footer></main>`;
+ <footer class="between"><span>${ico("Monitor", 16)} ${saved ? "Unfinished answers save in this browser. Use fictional details and your own browser profile." : "Storage unavailable. Progress is temporary."}</span>${btn("help", "How it works " + ico("CircleHelp", 16), "link")}</footer></main>`;
 }
 function rewardSummary() {
   const goal = rewardBook.wishes()[0];
@@ -410,12 +412,13 @@ function rewardSummary() {
 }
 function homePage() {
   const next = nextId();
-  const resume = (xp() || progress(next).length) && next;
+  const resume = (profile.tasks[next] || xp() || progress(next).length) && next;
   const wall = profile.gear.Wallpaper;
   return `<section class="hero ${wall ? "rpScenic" : ""}" ${wall ? `data-wall="${wall}"` : ""}><div><h2>QLearn <em>Quest.</em></h2><h3>Explore. Practise. Master.</h3>
  <p>${resume ? "Up next · " + lessons[0][next - 1].title + ". Pick up where you left off in your practice school." : total() === 30 ? "You’ve completed all 30 skills. Revisit a lesson or explore the practice school." : "Start with your first QLearn skill. Complete each skill to unlock the next one."}</p>
  <div class="actions">${resume ? btn(profile.reveal === next ? "skills" : "start" + next, "Continue learning " + nextArrow, "primary") + btn("skills", "View skills " + ico("BookOpen", 17), "secondary") : total() === 30 ? btn("achievements", "View achievements " + nextArrow, "primary") + btn("free", "Practice QLearn", "secondary") : btn("start1", "Start learning " + nextArrow, "primary") + btn("diagnostic", "Try the skills check " + ico("Target", 17), "secondary")}</div></div>
  <div class="trail">${rewardArt.buddy()}</div></section>
+ ${savedTasks()}
  ${rewardSummary()}
  <div class="between heading"><h2>Your pathways</h2>${btn("skills", "View all skills " + nextArrow, "link")}</div>
  <div class="grid">${paths.map(([name, desc], i) => btn("tab" + i, `<span class="pathHead">${badge(i)}<span><b>QLearn ${name}</b><span class="sub">${unlocked(i) ? desc : ico("Lock", 14) + " Unlock with " + paths[i - 1][0]}</span></span>${ico("ChevronRight")}</span>${meter(count(i), ids(i).length)}`, "card path t" + i)).join("")}</div>
@@ -436,7 +439,7 @@ function skillCard(id) {
         : profile.ready[id] != null
           ? "Check ready"
           : "Up next";
-  const action = completed
+  const action = profile.tasks[id] ? "Resume" : completed
     ? "Practise again"
     : progress(id).length
       ? "Continue"
@@ -560,7 +563,7 @@ function settings() {
       )
       .join(
         "",
-      )}<p class="sub">Your XP and rewards stay on this device. Practice messages and assignments are discarded when you leave a lab.</p>`,
+      )}<p class="sub">Your XP and rewards stay on this device. Unfinished lessons and quiz answers save here automatically. Use fictional details only. Discard saved tasks on Home, especially on a shared computer.</p>`,
     btn("reset", "Reset progress", "danger") + btn("close", "Done", "primary"),
   );
 }
@@ -629,6 +632,7 @@ function start(id, stage = 1, test = null, practice = null) {
     passed: false,
   };
   sim = school(id, variant);
+  if (!id) restoreQuizzes();
   if (review) prepareCheck();
   document.title = (id ? skill().title : "Practice QLearn") + " · QLearn Quest";
   renderLab();
@@ -712,6 +716,7 @@ function frame() {
   return `<div class="window"><div id="simulation">${simHTML()}</div></div>`;
 }
 function renderLab() {
+  saveTask();
   clearTimeout(autoTimer);
   const { id, test, stage, step, finished, hint, playing } = lab;
   const free = !id;
@@ -726,8 +731,8 @@ function renderLab() {
         );
   if (finished || lab.wrong) lab.folded = false;
   app.innerHTML = free
-    ? `<main class="lab free"><div class="practiceBar">${btn("home", ico("ArrowLeft", 16) + " Quest")}<strong>Practice QLearn</strong><small>Fictional school · Nothing is sent</small>${ui("role", sim.instructor ? "Student dashboard" : "Instructor dashboard")}${ui("resetSchool", "Reset school")}</div><div class="workspace">${frame()}</div></main>`
-    : `<header class="labBar"><div class="bar">${brand()}${btn("skills", ico("ArrowLeft", 16) + "Skills", "back")}<div class="actions"><small>${saved ? "Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward", `title="Achievements" aria-label="Achievements, ${xp()} XP"`)}${wallet}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
+    ? `<main class="lab free"><div class="practiceBar">${btn("home", ico("ArrowLeft", 16) + " Quest")}<strong>Practice QLearn</strong><small>Fictional school · Quiz answers save here</small>${ui("role", sim.instructor ? "Student dashboard" : "Instructor dashboard")}${ui("resetSchool", "Reset school")}</div><div class="workspace">${frame()}</div></main>`
+    : `<header class="labBar"><div class="bar">${brand()}${btn("skills", ico("ArrowLeft", 16) + "Skills", "back")}<div class="actions"><small>${saved ? "Task saved here" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward", `title="Achievements" aria-label="Achievements, ${xp()} XP"`)}${wallet}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
  <main class="lab"><div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${stageBar()}</div>${stage === 3 ? "" : ui("coach", lab.folded ? "Show coach" : "Hide coach", "secondary")}</div>
  ${stage === 3 ? knowledge() : `<div class="workspace ${lab.folded ? "folded" : ""}">${frame()}${coach()}</div>`}</main>`;
   focusPanel();
@@ -1256,6 +1261,7 @@ function act(k, auto = false) {
   if (!auto) correctAction();
 }
 function updateFrame(keepScroll) {
+  saveTask();
   const old = $(".viewport").scrollTop;
   $("#simulation").innerHTML = simHTML();
   $(".viewport").scrollTop = keepScroll ? old : 0;
@@ -1269,6 +1275,21 @@ function handle(k) {
     return;
   }
   if (modal.open) modal.close();
+  if (/^resume\d+$/.test(k)) return resumeTask(i);
+  if (/^discard\d+$/.test(k)) {
+    return popup("Discard this saved task?",
+      "<p>This removes the unfinished attempt and its answers. Earned skills and rewards stay on this device.</p>",
+      btn("close","Keep working","secondary") + btn("forget"+i,"Discard task","danger"));
+  }
+  if (/^forget\d+$/.test(k)) {
+    delete profile.tasks[i];
+    save();
+    return render();
+  }
+  if (k.startsWith("learn") && profile.tasks[i]?.lab.finished && pending(i).length)
+    return start(i, 2);
+  if (/^(start|learn)\d+$/.test(k) && profile.tasks[i] && canOpen(i))
+    return resumeTask(i);
   if (k.startsWith("level")) {
     masteryFilter = i;
     render();
@@ -1310,6 +1331,7 @@ function handle(k) {
         [1, 2].includes(lab.stage) && !lab.review && !lab.helped.size;
       start(lab.id, i, lab.test);
       lab.independentReplay = independentReplay;
+      if (independentReplay) saveTask();
     }
     return;
   }
@@ -1319,6 +1341,8 @@ function handle(k) {
       if (lab.independentReplay) profile.mastered[lab.id] = true;
       lab.repeat = done(lab.id);
       lab.passed = true;
+      delete profile.tasks[lab.id];
+      delete profile.tasks[diagnosticSlot + lab.id];
       const before = xp();
       const lockedRewards = rewardBook.items.filter(
         (x) => x.unlock && !rewardBook.owns(x),
@@ -1367,7 +1391,7 @@ function handle(k) {
     case "reset":
       popup(
         "Reset this browser?",
-        "<p>This removes all QLearn Quest progress, earned certificates, settings and purchases from this browser.</p>",
+        "<p>This removes all saved tasks, answers, QLearn Quest progress, earned certificates, settings and purchases from this browser.</p>",
         btn("close", "Cancel", "secondary") +
           btn("erase", "Reset everything", "danger"),
       );
@@ -1394,7 +1418,7 @@ function handle(k) {
         "How it works",
         "<p>Start with the first unlocked skill in Let me try. Use the side panel for a hint, help with one step or an optional demo. Then complete the knowledge check. </p><p>" +
           scoringText +
-          " Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The quick check follows the same order. Completed skills stay open for practice.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Progress is saved on this browser at stage boundaries. Written responses stay in the current session.</p>",
+          " Replays never spend or duplicate XP.</p><p>Complete each pathway to unlock the next. The quick check follows the same order. Completed skills stay open for practice.</p><p>Practice QLearn is a fictional school. Your school’s menus and available tools may differ. Use Resume on Home to reopen a lesson or quiz. Unfinished lesson drafts and quiz answers are saved in this browser. Use made-up details only. Timed quizzes keep counting down while you are away.</p>",
         btn("close", "Got it", "primary"),
       );
       break;
@@ -1483,6 +1507,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   const { field, setting } = e.target.dataset;
   if (field && sim) sim.draft[field] = e.target.value;
+  if (sim && (field || e.target.dataset.quiz != null)) saveTask();
   if (setting) {
     profile[setting] = e.target.checked;
     save();

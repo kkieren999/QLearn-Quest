@@ -123,7 +123,9 @@ with sync_playwright() as pw:
     assert page.evaluate("lab.step") == step and field.input_value() == "Unfinished practice draft"
     assert page.inner_text(".labWallet") == "280"
     assert page.locator('.coach .pet[alt="Inky"]').count() == 1
-    assert "Unfinished practice draft" not in page.evaluate("JSON.stringify(localStorage)")
+    # Only the active lesson checkpoint should contain the unfinished draft.
+    assert page.evaluate("JSON.parse(localStorage.getItem(key)).tasks[16].sim.draft.word") == "Unfinished practice draft"
+    assert "Unfinished practice draft" not in page.evaluate("()=>{const {tasks,...rest}=profile;return JSON.stringify(rest)}")
 
     quest("home", "settings")
     page.uncheck('[data-setting="sound"]')

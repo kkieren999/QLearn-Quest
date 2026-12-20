@@ -6,6 +6,8 @@ function masteryLevel(id) {
 }
 function masteryAction(id) {
   if (!canOpen(id)) return ico("Lock", 16) + " Locked";
+  if (profile.tasks[id]?.lab.finished && pending(id).length) return "Retry steps";
+  if (profile.tasks[id]) return "Resume";
   if (done(id))
     return profile.mastered[id] ? "Practise again" : "Try for mastery";
   if (pending(id).length) return "Retry steps";

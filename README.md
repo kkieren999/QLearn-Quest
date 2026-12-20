@@ -6,7 +6,7 @@ An independent Year 7 tutorial for practising Canvas skills in a fictional Queen
 
 ## In the classroom
 
-Start with **Meet Pip**, take the quick skills check, or open **Skills**. Each skill opens in **Let me try**, including replays. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. After practice, students can go straight to the knowledge check if they worked independently. A full second challenge is optional. Students returning partway through a skill can resume any required retries or their knowledge check from the coach. The quick skills check covers up to four unfinished Essentials skills in order. Students can stop any time and practise the current skill.
+Start with **Meet Pip**, take the quick skills check, or open **Skills**. Fresh attempts and replays open in **Let me try**. Unfinished skills reopen at the saved step. The coach offers **Show hint**, **Show me** for one step and **Watch demo** for an optional walkthrough. Select **Let me try** to return to your own work. After practice, students can go straight to the knowledge check if they worked independently. A full second challenge is optional. Students returning partway through a skill can resume any required retries or their knowledge check from the coach. The quick skills check covers up to four unfinished Essentials skills in order. Students can stop any time and practise the current skill.
 
 | Pathway | Skills | Focus |
 | --- | ---: | --- |
@@ -82,7 +82,11 @@ The shop keeps your original themes and purchases. Use a fictional nickname for 
 
 ## Progress and privacy
 
-Progress saves at stage boundaries in browser local storage. Written practice responses and simulated submissions only live in memory. There are no accounts or server-side records. Use separate browser profiles on shared computers. If another tab changes the save, this tab stops writing when it detects the newer version. Use **Load saved progress** to reload it. This discards temporary work in the current tab. Settings includes a confirmed reset for the current browser.
+Choose **Resume** under **Pick up where you left off** on Home. Skills and Mastery also reopen saved lessons. The app saves one attempt per skill, separate skills checks and one practice quiz per course in local storage. Reopen the same browser profile on the same device. Timed quizzes keep the original deadline and show results if time has run out. A demo returns to the student’s own task with the demonstrated steps marked for retry. Wrong turns return to the previous valid screen.
+
+Use fictional details only. Unfinished lesson text, simulated files, quiz answers and flags can be read by anyone using this browser profile. Free-practice messages and notes stay in memory. Passing the knowledge check clears the lesson checkpoint. Submitting a practice quiz clears its saved attempt. Use the bin on Home to discard individual saves without losing earned progress. Clearing browser data removes progress and unfinished work.
+
+There are no accounts or server-side records. Use separate browser profiles on shared computers. If another tab changes the save, this tab stops writing when it detects the newer version. Use **Load saved progress** to reload it. This discards temporary work in the current tab. Settings includes a confirmed reset for the current browser.
 
 ## Development
 
@@ -99,6 +103,7 @@ Open http://127.0.0.1:8173/ in a browser. GitHub Pages can serve the root of mai
 - **student.js** and **student.css** provide student views for the course drawer, calendar, inbox, files, announcements, collaborations and quizzes.
 - **canvas.js** renders the school navigation, dashboard, course pages and assignment controls.
 - **app.js** manages pathways, coaching, checks, progress and rewards.
+- **resume.js** saves and restores active lessons and quiz attempts.
 - **achievements.js** and **achievements.css** provide the pathway awards, skills passport, milestones and local certificate preview, print and PDF export.
 - **rewards.js** defines the catalogue, ownership rules and coin balance. **shop.js** manages the shop, previews and profile editor. **reward-art.js** and **rewards.css** draw and style the rewards.
 - **style.css** and **sim.css** style the learning hub and school respectively.
@@ -118,6 +123,8 @@ python tests/student_ui.py
 python tests/regressions.py
 python tests/layout.py
 python tests/mastery.py
+python tests/resume.py
+python tests/checkpoints.py
 python tests/flexible.py
 ```
 

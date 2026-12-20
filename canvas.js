@@ -406,6 +406,7 @@ function uiAction(key) {
     case "resetSchool":
       stopReading();
       if (sim.preview) return uiAction("resetStudent");
+      if (!sim.instructor) clearQuizzes();
       sim = school(0, 0, sim.instructor);
       return renderLab();
     case "student":
@@ -552,7 +553,7 @@ function uiAction(key) {
               sc().file +
               ".docx.",
             Privacy:
-              "Practice responses stay in this session. Quest progress is saved in this browser.",
+              "Unfinished lessons and quiz answers save in this browser. Use made-up details only. Discard a saved task on Home to remove its answers.",
             Copyright: "Fictional classroom materials for QLearn Quest.",
             "Conditions of Use":
               "Use made-up details only. Nothing is sent to a school.",

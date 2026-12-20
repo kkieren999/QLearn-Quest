@@ -1530,3 +1530,8 @@ dialog .actions {
   .donut strong {font-size:18px}
   .top button {white-space:normal;line-height:1.15;padding-inline:2px}
 }
+.savedTasks {margin:20px 0}
+.savedTasks h2 {margin-bottom:12px}
+.savedTasks .record {justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0}
+.savedTasks .sub {display:block}
+.savedTasks > small {color:var(--muted)}

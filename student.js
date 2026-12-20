@@ -32,7 +32,7 @@ function studentScreen(p, c, r) {
     case "resources":
       return studentFiles(c);
     case "collabs":
-      return `<div class="collabLayout"><div><h2>Current Collaborations</h2><p><b>What do we mean by collaborations?</b> Work with classmates in a shared document to take notes or plan a group project.</p><p>Choose a collaboration below to open your group’s work.</p>${row("shared", "Users", c.topic + " · Group ideas", "Microsoft Education · Shared Word document")}</div><aside>Use this space to keep track of shared work for your class. Changes in this practice document stay in this session.</aside></div>`;
+      return `<div class="collabLayout"><div><h2>Current Collaborations</h2><p><b>What do we mean by collaborations?</b> Work with classmates in a shared document to take notes or plan a group project.</p><p>Choose a collaboration below to open your group’s work.</p>${row("shared", "Users", c.topic + " · Group ideas", "Microsoft Education · Shared Word document")}</div><aside>Use this space to keep track of shared work for your class. Only use fictional details. Unfinished lesson work saves in this browser.</aside></div>`;
     case "quizzes":
       return `<div class="unit"><div class="groupHead">▾ Quizzes</div>${ctl("quiz", line("quiz") + quizTitle(c) + " · " + (mathsQuiz(c) ? "3 questions · 8 points" : "2 questions · 1 attempt"), "moduleItem")}</div>`;
     case "quiz":
@@ -413,7 +413,13 @@ function studentAction(key) {
       record().flags[n] = !record().flags[n];
       break;
     case "jump":
-      if (!lab.id || sim.page === "score") return jumpToQuestion(n);
+      if (!lab.id || sim.page === "score") {
+        if (sim.page === "taking") {
+          sim.quizFocus = n;
+          saveTask();
+        }
+        return jumpToQuestion(n);
+      }
       return act(n ? "nextQ" : "backQ");
     case "clock":
       sim.hideClock = !sim.hideClock;
@@ -488,7 +494,8 @@ document.addEventListener("input", ({ target: t }) => {
   if (t.dataset.listFilter) filterStudentList(t.dataset.listFilter, t.value);
   if (t.dataset.quiz != null) {
     if (checkQuizDeadline() || record().finished) return;
-    record().quiz[+t.dataset.quiz] = t.value;
+    sim.quizFocus = +t.dataset.quiz;
+    record().quiz[sim.quizFocus] = t.value;
     record().savedAt = Date.now();
     const i = Math.min(2, +t.dataset.quiz);
     const complete =
