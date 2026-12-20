@@ -16,7 +16,7 @@ Start with **Meet Pip**, take the quick skills check, or open **Skills**. Each s
 
 ## Unlocking skills
 
-Skill 01 is open at the start. Pass each knowledge check to open the next card. A short animation reveals the card on the skills page, including when entering a new pathway. Select **Stay here** to keep reading the results or **See next skill** to go straight to the reveal. With reduced motion, the reveal uses a static badge and students return at their own pace.
+Skill 01 is open at the start. Pass each knowledge check to open the next card. A short chime and confetti burst accompany the padlock opening on the newly unlocked card, including when entering a new pathway. The celebration plays once. Sound effects and reduced motion can be set independently. Select **Stay here** to keep reading the results or **See next skill** to go straight to the reveal. With reduced motion, the reveal uses a static badge and students return at their own pace.
 
 Completed cards stay open for replay. Existing saves with gaps keep their achievements. The first unfinished skill is always the next one available. Free practice remains open and unscored.
 
