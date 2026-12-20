@@ -1499,3 +1499,54 @@ dialog .actions {
 #storageNotice button {
   text-decoration: underline;
 }
+
+/* Student mastery */
+.overview { display:grid; grid-template-columns: 2fr 3fr; gap:18px }
+.overview section, .masteryGroup h3, .rowAction, .masteryFilters {
+  display:flex; align-items:center; gap:14px;
+}
+.overview .suggestion {justify-content:space-between; border-left:5px solid var(--purple)}
+.suggestion small {color:var(--purple); font-weight:700}
+.overview p,.masteryGuide {color:var(--muted); margin:6px 0 0}
+.donut {
+  display:grid; place-items:center; width:104px; flex:none; aspect-ratio:1;
+  background:conic-gradient(var(--purple) var(--score),var(--line) 0); border-radius:50%;
+}
+.donut strong {display:grid; place-items:center; width:82%; aspect-ratio:1; background:var(--panel,white); border-radius:50%;font:700 23px var(--head)}
+.masteryFilters {flex-wrap:wrap;gap:8px}
+.masteryFilters button {border:1px solid var(--line);padding:10px 15px;border-radius:24px;min-height:44px}
+.masteryFilters button[aria-pressed=true] {background:var(--deep);color:white}
+.masteryFilters b {font-variant-numeric:tabular-nums}
+.masteryGuide {margin:16px 0;font-size:14px}
+.masteryGroup {margin:16px 0}
+.masteryGroup h3 {margin:0;gap:10px}
+.masteryGroup .between {margin-bottom:14px; flex-wrap:wrap}
+.masteryRow {
+  display:grid;grid-template-columns:32px 1fr 175px 180px;width:100%;gap:8px;
+  text-align:left;border-top:1px solid var(--line);padding:14px 6px;border-radius:0;
+}
+.masteryRow:disabled {opacity:1;color:var(--muted)}
+.rowAction {justify-content:flex-end;gap:6px}
+.masteryRow:enabled .rowAction {color:var(--purple)}
+.masteryRow:enabled:hover strong {text-decoration:underline}
+.level,.rowAction {font-size:14px}
+.level2,.level3 {color:var(--purple);font-weight:700}
+@media(max-width:1190px){
+  header:has(.top) .bar {flex-wrap:wrap;height:auto;padding:12px 0}
+  .top {order:3;width:100%;justify-content:space-between}
+}
+@media(max-width:940px){
+  .overview {grid-template-columns:1fr}
+  .masteryRow {grid-template-columns:26px 1fr auto}
+  .level {grid-column:2}
+  .rowAction {grid-column:3;grid-row:1/3}
+}
+@media(max-width:600px){
+  .overview .suggestion {align-items:start;flex-direction:column}
+  .masteryFilters button {padding:8px 10px;font-size:14px}
+  .masteryRow {grid-template-columns:22px 1fr;padding-inline:0}
+  .rowAction {grid-column:2;grid-row:auto;justify-content:start}
+  .donut {width:82px}
+  .donut strong {font-size:18px}
+  .top button {white-space:normal;line-height:1.15;padding-inline:2px}
+}

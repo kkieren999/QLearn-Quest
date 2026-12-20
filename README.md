@@ -22,7 +22,11 @@ Completed cards stay open for replay. Existing saves with gaps keep their achiev
 
 ## Flexible routes and mastery
 
-In skills 12–17, find the named assignment via Dashboard To Do, the To Do list, a Calendar event, Modules or Assignments. You can also open the course from the Courses drawer. Navigation along these routes is unscored until you reach a checkpoint. Hints return you to the standard route. The required work, submission and receipt steps stay in place. Demonstrations, targeted retries and lessons teaching a specific route still follow the prescribed steps.
+Open **Mastery** for a device-local progress summary, skill filters and a suggested next task. Select a row to start, retry, take a pending check or practise for mastery. Locked rows remain unavailable until you finish earlier skills.
+
+Skills 2, 4–9, 12–24 and 26–30 allow alternative routes or ordering. Use Courses, All Courses or Search for course entry where the route is optional. Course search can open a lesson directly in 6–8 and 21. View Marks can open the right class in 22–24. Skills 2, 4, 5, 15, 17, 20–23 and 26 allow independent actions in different orders, such as attaching the two files in either order. Skills 1, 3, 10, 11 and 25 retain their specific navigation or comparison sequence.
+
+In skills 12–17 and after finding the hidden course in 29, find the named assignment via Dashboard To Do, the To Do list, a Calendar event, Modules or Assignments. You can also open the course from the Courses drawer. Navigation along these routes is unscored until you reach a checkpoint. Hints return you to the standard route. The required work, submission and receipt steps stay in place. Demonstrations, targeted retries and lessons teaching a specific route still follow the prescribed steps.
 
 - ★ With support means you finished practice using help and have steps to retry.
 - ★★ Proficient means you demonstrated the required steps and passed the knowledge check. Existing completions retain this level.
@@ -104,6 +108,7 @@ python tests/student_ui.py
 python tests/regressions.py
 python tests/layout.py
 python tests/mastery.py
+python tests/flexible.py
 ```
 
 For the optional accessibility scan, set `AXE_JS` to the path of a local copy of axe-core's `axe.min.js` before running `tests/layout.py`. The app does not load this library. See [the project audit](AUDIT.md) for testing scope and follow-up work.

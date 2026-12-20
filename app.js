@@ -341,6 +341,7 @@ function render() {
   const nav = [
     ["home", "House", "Home"],
     ["skills", "BookOpen", "Skills"],
+    ["mastery", "Target", "Mastery"],
     ["achievements", "Trophy", "Achievements"],
     ["free", "Monitor", "Practice QLearn"],
   ];
@@ -352,12 +353,13 @@ function render() {
           ? "Welcome back to QLearn Quest!"
           : "Welcome to QLearn Quest!",
     skills: "Your skills",
+    mastery: "My mastery",
     achievements: "Your achievements",
   }[route];
   document.title = "QLearn Quest · " + title;
   app.innerHTML = `<header><div class="wrap bar">${brand()}<nav class="top">${nav.map(([k, i, n]) => btn(k, ico(i) + n, k === route ? "active" : "", k === route ? 'aria-current="page"' : "")).join("")}</nav><div class="actions">${btn("rewards", ico("Gift") + "Rewards", "reward")}${iconBtn("settings", "Settings", "Settings")}</div></div></header>
  <main class="wrap hub"><div class="between title"><h1>${title}</h1>${stats()}</div>
- ${{ home: homePage, skills: skillPage, achievements: achievementsPage }[route]()}
+ ${{ home: homePage, skills: skillPage, mastery: masteryPage, achievements: achievementsPage }[route]()}
  <footer class="between"><span>${ico("Monitor", 16)} ${saved ? "Progress saves automatically. Use the same device and browser profile next time." : "Storage unavailable. Progress is temporary."}</span>${btn("help", "How it works " + ico("CircleHelp", 16), "link")}</footer></main>`;
 }
 function rewardSummary() {
@@ -538,6 +540,7 @@ function achievementsPage() {
    .join("")}</div>`;
 }
 function navigate(to, explicitTab = false) {
+  if (to === "mastery") masteryFilter = 0;
   if (to === "rewards") return openRewards();
   clearTimeout(returnTimer);
   const reveal =
@@ -586,7 +589,12 @@ function diagnostic() {
       btn("test0", "Begin check " + nextArrow, "primary"),
   );
 }
-const skill = () => lessons[lab.variant][lab.id - 1];
+const skill = () => {
+  const original = lessons[lab.variant][lab.id - 1];
+  return lab.order
+    ? { ...original, steps: lab.order.map(i => original.steps[i]) }
+    : original;
+};
 const target = () => skill().steps[lab.step];
 function start(id, stage = 1, test = null, practice = null) {
   clearTimeout(autoTimer);
@@ -685,7 +693,7 @@ function finish() {
       profile.supported[id] = true;
       profile.pending[id] = [...lab.helped]
         .sort((a, b) => a - b)
-        .map((index) => ({ index, variant: 1 - lab.variant }));
+        .map((index) => ({ index: lab.order?.[index] ?? index, variant: 1 - lab.variant }));
       // Questions about the original announcement or deadline must still
       // match the full example even if a retry uses the other subject.
       profile.ready[id] = lab.variant;
@@ -868,6 +876,8 @@ function coach() {
     ? ""
     : review
       ? reviewPrompt()
+      : lab.route && !findingAssignment() && !hint
+        ? "Open " + courses[Number(target().key.slice(6))].name + " from the course list."
       : findingAssignment() && !hint
         ? "Open “" + courses[lab.variant].task + "” in " + courses[lab.variant].name +
           ". Try To Do, Calendar, Modules or Assignments."
@@ -1024,14 +1034,73 @@ function demoNext() {
   if (step.value) Object.assign(sim.draft, step.value);
   act(step.key, true);
 }
-// Only replace the opening navigation sequence. Later steps (including
-// file selection and the receipt), route-specific lessons and retries stay exact.
+// Keep the catalogue in its original order for demos and targeted retries.
+// Each group lists interchangeable actions. Dependencies outside it stay fixed.
+const flexibleGroups = {
+  2: ["courses", "calendar", "inbox"],
+  4: ["colour", "first"],
+  5: ["announcements", "assignments", "modules"],
+  15: ["file1", "file2"],
+  17: ["bold", "list", "link"],
+  20: ["teacher", "paperclip", "file0"],
+  21: ["spacing", "focus", "speak"],
+  22: ["missing", "pending"],
+  23: ["comments", "annotation", "rated"],
+  26: ["notify"],
+};
+function flexibleRun() {
+  return lab.id && !lab.review && [1, 2].includes(lab.stage);
+}
+function reorderAction(k) {
+  const group = flexibleGroups[lab.id];
+  if (!group || !flexibleRun() || k === target().key) return;
+  const member = key => group.includes(key) ||
+    (group.includes("notify") && key.startsWith("notify")) ||
+    (group.includes("colour") && key.startsWith("colour"));
+  if (!member(k) || !member(target().key)) return;
+  const { steps } = skill();
+  const pos = steps.findIndex((step, i) => i > lab.step && step.key === k);
+  if (pos < 0) return;
+  const order = lab.order ??= steps.map((_, i) => i);
+  if (lab.id === 20) {
+    // Keep the file picker and file together when attaching before addressing.
+    if (k !== "paperclip" || target().key !== "teacher") return;
+    order.splice(pos + 1, 0, order.splice(lab.step, 1)[0]);
+  } else {
+    [order[pos], order[lab.step]] = [order[lab.step], order[pos]];
+  }
+  // Help requested on the original prompt still belongs to that action.
+  if (lab.helped.delete(lab.step)) lab.helped.add(lab.id === 20 ? pos + 1 : pos);
+}
 function findingAssignment() {
-  if (!lab.id || lab.review || ![1, 2].includes(lab.stage) || lab.step >= 3)
-    return false;
+  if (!flexibleRun()) return false;
+  const first = lab.id === 29 ? 2 : 0;
   const steps = skill().steps;
-  return steps[0].key === "course" + lab.variant &&
-    steps[1]?.key === "assignments" && steps[2]?.key === "task";
+  return lab.step >= first && lab.step < first + 3 &&
+    steps[first].key === "course" + lab.variant &&
+    steps[first + 1]?.key === "assignments" && steps[first + 2]?.key === "task" &&
+    (lab.id !== 29 || lab.step > first);
+}
+function alternateNavigation(k) {
+  if (!flexibleRun()) return false;
+  if (findingAssignment() && assignmentRoute(k)) return true;
+  // A course may be located through the drawer, All Courses or global search.
+  if (lab.step === 0 && lab.id !== 1 && /^course\d+$/.test(target().key) &&
+      ["courses", "search", "all", "dash"].includes(k)) {
+    lab.route ??= structuredClone(sim);
+    simulate(k);
+    lab.wrong = "";
+    lab.hint = false;
+    renderLab();
+    return true;
+  }
+  // Course search can open the named lesson directly. Skill 27 still
+  // requires the student to inspect and unlock the module.
+  if ([6, 7, 8, 21].includes(lab.id) && k === "lesson" &&
+      [1, 2].includes(lab.step) && sim.c === lab.variant) {
+    lab.step = 3;
+  }
+  return false;
 }
 function assignmentRoute(k) {
   if (!findingAssignment()) return false;
@@ -1039,7 +1108,7 @@ function assignmentRoute(k) {
   const direct = k === "todo" + course ||
     (k === "openTask" && sim.event === course) ||
     (["task", "annTask"].includes(k) && sim.c === course);
-  const exploring = ["dash", "courses", "all", "todo", "calendar",
+  const exploring = ["dash", "courses", "search", "all", "todo", "calendar",
     "course" + course, "filterAll", "filter" + course, "event" + course].includes(k) ||
     (sim.c === course && ["home", "modules", "week2", "announcements",
       "news", "assignments"].includes(k));
@@ -1052,7 +1121,7 @@ function assignmentRoute(k) {
   lab.hint = false;
   if (direct && sim.page === "task" && sim.c === course) {
     lab.route = null;
-    lab.step = 3;
+    lab.step = lab.id === 29 ? 5 : 3;
     if (lab.step === skill().steps.length) finish();
     renderLab();
     correctAction();
@@ -1120,7 +1189,9 @@ function act(k, auto = false) {
     toast("Choose Back to task to try again.");
     return;
   }
-  if (assignmentRoute(k)) return;
+  if (alternateNavigation(k)) return;
+  if (flexibleRun() && k === "choose" && target().key === "addFile") k = "addFile";
+  reorderAction(k);
   if (k !== target().key) {
     lab.wrong =
       "That’s a different action. Try again" +
@@ -1185,9 +1256,12 @@ function act(k, auto = false) {
   }
   lab.wrong = "";
   lab.hint = false;
+  lab.route = null;
   if (lab.review) checkStep();
   else {
     lab.step++;
+    if (lab.id === 4 && k === "first" && target()?.key.startsWith("colour"))
+      showStepContext();
     if (lab.step === skill().steps.length) finish();
   }
   renderLab();
@@ -1207,6 +1281,16 @@ function handle(k) {
     return;
   }
   if (modal.open) modal.close();
+  if (k.startsWith("level")) {
+    masteryFilter = i;
+    render();
+    $('[data-a="' + k + '"]').focus({preventScroll:true});
+    return;
+  }
+  if (k.startsWith("learn")) {
+    const stage = done(i) ? 1 : pending(i).length ? 2 : profile.ready[i] != null ? 3 : 1;
+    return start(i, stage);
+  }
   if (k.startsWith("tab")) {
     tab = i;
     navigate("skills", true);
@@ -1276,6 +1360,7 @@ function handle(k) {
   switch (k) {
     case "home":
     case "skills":
+    case "mastery":
     case "achievements":
     case "rewards":
       navigate(k);

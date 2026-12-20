@@ -448,7 +448,7 @@ function uiAction(key) {
       sim.dismissed.push(+arg);
       break;
     case "shortcut":
-      if (lab.id) return act("course" + arg);
+      if (lab.id) return courseShortcut(arg, destination);
       simulate("course" + arg);
       return act(destination);
     case "contact":
@@ -535,7 +535,8 @@ function uiAction(key) {
       );
     case "markCourse":
       modal.close();
-      if (!lab.id) sim.c = Number(arg);
+      if (lab.id) return courseShortcut(arg, "grades");
+      sim.c = Number(arg);
       return act("grades");
     case "info":
       return popup(
@@ -664,3 +665,18 @@ for (const event of ["dragover", "drop"])
         toast("Use a practice document. Personal files stay on your device.");
     }
   });
+
+// A shortcut counts only for its own course and destination.
+function courseShortcut(index, destination) {
+  const course = "course" + index;
+  if (flexibleRun() && !lab.finished && !lab.detour && lab.step === 0 &&
+      target().key === course && (skill().steps[1]?.key === destination ||
+      (lab.id === 5 && flexibleGroups[5].includes(destination)))) {
+    simulate(course);
+    lab.step++;
+    return act(destination);
+  }
+  if (destination === "grades" && target()?.key === "grades" && sim.c !== +index)
+    return toast("Choose the course named in your task.");
+  return act(destination === "grades" ? "grades" : course);
+}
