@@ -49,7 +49,7 @@ The activities teach specific routes through a simplified interface. Some tasks 
 
 ## Progress and privacy
 
-Progress saves at stage boundaries in browser local storage. Written practice responses and simulated submissions only live in memory. There are no accounts or server-side records. Use separate browser profiles on shared computers. Settings includes a confirmed reset for the current browser.
+Progress saves at stage boundaries in browser local storage. Written practice responses and simulated submissions only live in memory. There are no accounts or server-side records. Use separate browser profiles on shared computers. If another tab changes the save, this tab stops writing when it detects the newer version. Use **Load saved progress** to reload it. This discards temporary work in the current tab. Settings includes a confirmed reset for the current browser.
 
 ## Development
 
@@ -78,7 +78,11 @@ python tests/scoring.py
 python tests/feedback.py
 python tests/canvas_ui.py
 python tests/student_ui.py
+python tests/regressions.py
+python tests/layout.py
 ```
+
+For the optional accessibility scan, set `AXE_JS` to the path of a local copy of axe-core's `axe.min.js` before running `tests/layout.py`. The app does not load this library. See [the project audit](AUDIT.md) for testing scope and follow-up work.
 
 ## References and credits
 

@@ -1492,3 +1492,14 @@ dialog .actions {
     opacity: 0;
   }
 }
+
+#storageNotice {
+  background: #fff3d5;
+  color: #533806;
+  font-size: 14px;
+  padding: 10px 16px;
+  text-align: center;
+}
+#storageNotice button {
+  text-decoration: underline;
+}

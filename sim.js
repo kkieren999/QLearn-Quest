@@ -602,6 +602,7 @@ function simulate(k) {
     c = sc(),
     d = sim.draft;
   const go = (page) => {
+    if (sim.page === "reader" && page !== "reader") stopReading();
     if (page === "home") {
       sim.term = null;
       sim.reading = null;
@@ -728,7 +729,7 @@ function simulate(k) {
         sim.teacher = true;
         break;
       case "saveNotes":
-        r.notes = d.notes || "";
+        r.notes = d.notes ?? r.notes ?? "";
         break;
       case "paperclip":
       case "choose":
@@ -839,6 +840,10 @@ function simulate(k) {
         }[k];
         break;
       case "saveWord":
+        if (d.word == null && r.word) {
+          go("task");
+          break;
+        }
         if (!has("word")) return "Write a short answer before saving.";
         r.word = d.word;
         go("task");
@@ -868,6 +873,7 @@ function simulate(k) {
         r[k] = !r[k];
         break;
       case "saveText":
+        if (d.text == null && r.text) break;
         if (!has("text")) return "Enter your answer before saving the draft.";
         r.text = d.text;
         break;
@@ -894,6 +900,10 @@ function simulate(k) {
         break;
       }
       case "take":
+        if (r.finished || (!instructor() && expireMaths(c, r))) {
+          go("score");
+          break;
+        }
         r.started ??= Date.now();
         sim.q = 0;
         go("taking");
@@ -911,7 +921,11 @@ function simulate(k) {
         break;
       case "finishQuiz":
         if (!instructor() && mathsQuiz(c)) {
-          if (!r.expired && ![0, 1, 2, 3].every((i) => r.quiz[i]?.trim()))
+          if (expireMaths(c, r)) {
+            go("score");
+            break;
+          }
+          if (![0, 1, 2, 3].every((i) => r.quiz[i]?.trim()))
             return "Complete all four answer fields before submitting.";
         } else if (r.quiz[1] == null || r.quiz[0] == null)
           return "Answer both questions first.";

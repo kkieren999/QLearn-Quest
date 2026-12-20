@@ -371,7 +371,7 @@
 }
 #simulation {
   --navy: #0b2946;
-  --blue: #0076c8;
+  --blue: #006cb8;
   --rule: #e5e9ec;
   --slate: #2d3b45;
   --grey: #f2f3f4;
@@ -817,7 +817,7 @@
     line-height: 22px;
   }
   .clabel b {
-    color: var(--course);
+    color: color-mix(in srgb, var(--course) 72%, black);
     font-size: 14px;
   }
   .clabel small {
@@ -958,7 +958,7 @@
     width: 100%;
     min-height: 120px;
     overflow: hidden;
-    background: var(--banner);
+    background: color-mix(in srgb, var(--banner) 78%, black);
     display: flex;
     align-items: center;
     justify-content: end;
@@ -1001,6 +1001,7 @@
     text-shadow: 2px 4px 5px #0006;
   }
   .courseArt span {
+    -webkit-text-stroke: 0;
     font-size: 3cqw;
   }
   .courseArt > b {
@@ -1325,7 +1326,7 @@
   .submitBar {
     margin-top: auto;
     position: sticky;
-    bottom: -24px;
+    bottom: 0;
     padding: 4px;
     background: white;
     border-top: 1px solid var(--rule);
@@ -1533,9 +1534,7 @@
   #simulation .submissionTypes {
     gap: 8px;
   }
-  #simulation .submitBar {
-    bottom: -14px;
-  }
+
   #simulation .courseBody {
     padding: 5px;
   }

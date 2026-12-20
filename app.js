@@ -39,26 +39,101 @@ function blank() {
   };
 }
 let profile = blank(),
-  saved = true;
-try {
-  const prior = JSON.parse(localStorage.getItem(key));
-  Object.assign(profile, prior || {});
-  // Preserve partial XP from the original 70-point scale as an advance.
-  if (prior && !prior.advance) {
-    for (const [id, parts] of Object.entries(profile.progress)) {
-      if (!parts.includes(3)) {
-        profile.advance[id] = parts.reduce(
-          (n, i) => n + [10, 20, 30, 10][i],
-          0,
-        );
-        if (parts.includes(2)) profile.ready[id] = 1;
-        else if (parts.includes(1)) profile.ready[id] = 0;
-      }
-    }
-    save();
+  saved = true,
+  lastSave = null,
+  saveBlocked = false;
+
+// Accept known fields only. A stale retry or missing theme must not break
+// otherwise valid achievements from an older course version.
+function restoreProfile(prior) {
+  const result = blank();
+  for (const name of ["sound", "mistakeSounds", "motion", "contrast"]) {
+    if (typeof prior[name] === "boolean") result[name] = prior[name];
   }
-} catch {
+  const validId = (n) =>
+    Number.isInteger(n) && n >= 1 && n <= lessons[0].length;
+  for (const name of ["last", "reveal"])
+    if (validId(prior[name])) result[name] = prior[name];
+  if (Array.isArray(prior.bought)) {
+    result.bought = [
+      ...new Set(
+        prior.bought.filter(
+          (i) => Number.isInteger(i) && i > 0 && i < shop.length,
+        ),
+      ),
+    ];
+  }
+  if (result.bought.includes(prior.theme)) result.theme = prior.theme;
+  for (let id = 1; id <= lessons[0].length; id++) {
+    const raw = prior.progress?.[id];
+    const parts = Array.isArray(raw)
+      ? [...new Set(raw.filter((i) => [0, 1, 2, 3].includes(i)))]
+      : [];
+    if (parts.length) result.progress[id] = parts;
+    if (prior.supported?.[id] === true) result.supported[id] = true;
+    if (parts.includes(3)) continue;
+    const queue = prior.pending?.[id];
+    if (Array.isArray(queue)) {
+      const valid = queue.filter(
+        (item) =>
+          [0, 1].includes(item?.variant) &&
+          Number.isInteger(item.index) &&
+          item.index >= 0 &&
+          item.index < lessons[item.variant][id - 1].steps.length,
+      );
+      if (valid.length)
+        result.pending[id] = valid.map(({ index, variant }) => ({
+          index,
+          variant,
+        }));
+    }
+    const ready = prior.ready?.[id];
+    if ([0, 1].includes(ready)) result.ready[id] = ready;
+    // Preserve partial XP from the original 70-point scale as an advance.
+    if (!prior.advance && parts.length) {
+      result.advance[id] = parts.reduce((n, i) => n + [10, 20, 30, 10][i], 0);
+      if (parts.includes(2)) result.ready[id] = 1;
+      else if (parts.includes(1)) result.ready[id] = 0;
+    } else {
+      const advance = prior.advance?.[id];
+      if (Number.isInteger(advance) && advance > 0 && advance <= 60)
+        result.advance[id] = advance;
+    }
+  }
+  return result;
+}
+function storageNotice(message, canReload = false) {
   saved = false;
+  const bar = $("#storageNotice");
+  bar.hidden = false;
+  bar.textContent = message + " ";
+  if (canReload) {
+    const reload = document.createElement("button");
+    reload.textContent = "Load saved progress";
+    reload.onclick = () => location.reload();
+    bar.append(reload);
+  }
+}
+function loadProfile() {
+  try {
+    lastSave = localStorage.getItem(key);
+  } catch {
+    storageNotice("Storage unavailable. This session is temporary.");
+    return;
+  }
+  if (lastSave === null) return;
+  try {
+    const data = JSON.parse(lastSave);
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      throw Error("Invalid save");
+    profile = restoreProfile(data);
+    if (!data.advance) save();
+  } catch {
+    saveBlocked = true;
+    storageNotice(
+      "Unreadable save. Progress is temporary until you reset it in Settings.",
+    );
+  }
 }
 let route = "home",
   tab = 0,
@@ -69,11 +144,24 @@ let route = "home",
   speechTimer,
   ctx;
 function save() {
+  if (saveBlocked) return;
   try {
-    localStorage.setItem(key, JSON.stringify(profile));
+    // A second tab may have completed a skill or reset the profile.
+    if (localStorage.getItem(key) !== lastSave) {
+      saveBlocked = true;
+      storageNotice(
+        "Progress changed in another tab. This tab has stopped saving. Reloading discards this tab’s temporary work.",
+        true,
+      );
+      return;
+    }
+    const data = JSON.stringify(profile);
+    localStorage.setItem(key, data);
+    lastSave = data;
+    saved = true;
+    $("#storageNotice").hidden = true;
   } catch {
-    saved = false;
-    toast("Storage is unavailable. Progress will only last until you leave.");
+    storageNotice("Storage unavailable. Changes in this tab are temporary.");
   }
 }
 const stages = ["Demonstration", "Let me try", "Challenge", "Knowledge check"];
@@ -292,9 +380,7 @@ function skillCard(id) {
     : progress(id).length
       ? "Continue"
       : "Open skill";
-  const attrs = locked
-    ? `disabled aria-label="Skill ${number}, ${esc(l.title)}. Locked until you finish skill ${prior}."`
-    : "";
+  const attrs = locked ? "disabled" : "";
   return btn(
     "start" + id,
     `
@@ -640,8 +726,17 @@ function renderLab() {
       const area = $(".viewport");
       const row = button.getBoundingClientRect(),
         box = area.getBoundingClientRect();
-      if (row.bottom > box.bottom || row.top < box.top)
-        area.scrollTop += row.top - box.top - box.height * 0.45;
+      const footer = $(".submitBar");
+      const bottom =
+        footer && !footer.contains(button)
+          ? footer.getBoundingClientRect().top
+          : box.bottom;
+      if (
+        area.contains(button) &&
+        !button.closest(".picker") &&
+        (row.bottom > bottom || row.top < box.top)
+      )
+        area.scrollTop += (row.top + row.bottom - box.top - bottom) / 2;
       if (target().value && $("[data-field]")) {
         const field = $("[data-field]");
         if (field.getBoundingClientRect().top < box.top)
@@ -834,8 +929,37 @@ function knowledge() {
  ${[0, 1, 2].map((i) => btn("answer" + i, ico(lab.failed === i ? "CircleAlert" : "Circle") + l.answers[(i - correct + 3) % 3], "option" + (lab.failed === i ? " miss" : ""))).join("")}
  ${lab.failed != null ? note("Try again. " + l.reason, "mistakeNote") : ""}</div>`;
 }
+// Restore the context of a lesson step after a panel was dismissed.
+// This never performs the assessed action or rewrites the student's work.
+function showStepContext() {
+  const k = target()?.key;
+  if (!k) return;
+  if (k === "notifications") sim.drawer = "account";
+  if (k === "all") sim.drawer = "courses";
+  if (k.startsWith("file")) {
+    sim.picker = true;
+    sim.folder = "Documents";
+    sim.reopen = false;
+  }
+  if (k === "first" || k.startsWith("colour")) {
+    const option = skill()
+      .steps.slice(0, lab.step)
+      .findLast((s) => s.key.startsWith("options"));
+    if (option) sim.options = Number(option.key.slice(7));
+  }
+  if (k === "task") sim.hiddenGroups = {};
+  if (k === "news") sim.unread = false;
+  if (k === "saveEvent" || k.startsWith("day")) sim.newEvent = true;
+  if (k.startsWith("event") || k.startsWith("day") || k === "saveEvent") {
+    sim.calDate = 0;
+    sim.calMode = "Month";
+  }
+  if (k === "openTask" && sim.event == null) sim.event = lab.variant;
+  if (localNav[k]) sim.hideMenu = false;
+}
 function demoNext() {
   if (!lab || lab.finished) return;
+  showStepContext();
   const step = target();
   if (step.value) Object.assign(sim.draft, step.value);
   act(step.key, true);
@@ -851,6 +975,15 @@ function act(k, auto = false) {
     lab.stage !== 0 &&
     lab.stage !== 3
   ) {
+    if (
+      sim.options == null &&
+      k.startsWith("options") &&
+      (target().key === "first" || target().key.startsWith("colour"))
+    ) {
+      showStepContext();
+      if (k === "options" + sim.options) return renderLab();
+      sim.options = null;
+    }
     if (sim.reopen && ["choose", "paperclip", "addFile"].includes(k)) {
       sim.reopen = false;
       simulate(k);
@@ -1083,6 +1216,8 @@ function handle(k) {
       );
       break;
     case "erase":
+      // A confirmed reset can replace an unreadable save, but never a newer one.
+      saveBlocked = false;
       profile = blank();
       tab = 0;
       save();
@@ -1145,6 +1280,7 @@ function handle(k) {
     case "hint":
       lab.helped.add(lab.step);
       lab.hint = !lab.hint;
+      if (lab.hint) showStepContext();
       lab.wrong = "";
       renderLab();
       break;
@@ -1199,4 +1335,5 @@ document.addEventListener("input", (e) => {
 document.addEventListener("fullscreenchange", () => {
   if (lab) renderLab();
 });
+loadProfile();
 render();

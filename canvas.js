@@ -143,7 +143,7 @@ function simHTML() {
             : page === "home"
               ? []
               : [localNav[parent]];
-  const crumb = `<div class="crumb">${ui("menu", line("hamburger", 23), "", 'aria-label="Toggle course navigation"')}${ctl("home", c.name)}${trail.map((t, i) => ico("ChevronRight", 14) + (i === trail.length - 1 ? t : ctl(parent, t))).join("")}<span class="push"></span>${["lesson", "submission", "task"].includes(page) ? soft("notebook", ico("NotebookPen")) : ""}${["lesson", "home", "submission", "task"].includes(page) ? soft("reader", ico("BookOpen", 17) + " Immersive Reader") : ""}${finder("course", "Search this course")}</div>`;
+  const crumb = `<div class="crumb">${ui("menu", line("hamburger", 23), "", 'aria-label="Toggle course navigation"')}${ctl("home", c.name)}${trail.map((t, i) => ico("ChevronRight", 14) + (i === trail.length - 1 ? t : ctl(parent, t))).join("")}<span class="push"></span>${["lesson", "submission", "task"].includes(page) ? ctl("notebook", ico("NotebookPen"), "soft", 'aria-label="Notebook"') : ""}${["lesson", "home", "submission", "task"].includes(page) ? soft("reader", ico("BookOpen", 17) + " Immersive Reader") : ""}${finder("course", "Search this course")}</div>`;
   return `<div class="school ${sim.compact ? "compact" : ""} ${sim.preview ? "previewMode" : ""} ${sim.contrast ? "contrast" : ""} ${sim.dyslexia ? "readable" : ""}">
  <nav class="global" aria-label="Global navigation"><strong><em>Q</em><span>Learn</span></strong>${rail.map(([key, icon, title]) => ctl(key, (icon ? line(icon, 26) : avatar) + "<span>" + title + "</span>", active === key ? "current" : "", `aria-label="${title}" title="${title}"`)).join("")}${ui("compact", line(sim.compact ? "toggle-right" : "toggle-left", 25), "collapseRail", 'aria-label="Toggle global navigation"')}</nav>
  ${drawer ? tray(drawer) : ""}<div class="viewport" ${drawer ? "inert" : ""}>${inside ? crumb : ""}<div class="inner ${inside ? "inCourse" : ""}">
@@ -256,7 +256,7 @@ function courseHome(c) {
   return `<div class="courseGrid"><div class="courseBody"><h2>${courseCode(c)}</h2>${bannerArt(c)}
  <table><caption>Important Information</caption><thead><tr><th>Year 7 ${c.name} Teachers</th><th>Where can you find your teacher?</th><th>Email address</th></tr></thead><tbody>${people.map((t, i) => `<tr><td>7${"ABCDEF"[i]} - ${t}</td><td>${i === 5 ? "N" : "G"}-Block Staffroom</td><td>${ui("contact", "teacher" + (i + 1) + "@school.example")}</td></tr>`).join("")}</tbody></table>
  <b>Classroom expectations:</b><ul><li>Arrive to class on time</li><li>Bring your materials and charged device</li><li>Listen actively, participate and follow instructions</li></ul>
- <div class="terms">${[1, 2, 3, 4].map((t) => ui("term:" + t, `<svg viewBox="0 0 320 220"><defs><path id="arc${t}" d="M40 165 A124 124 0 0 1 280 165"/></defs><circle cx="160" cy="185" r="98"/><text><textPath href="#arc${t}" startOffset="50%" text-anchor="middle">Term ${t} ${c.i === 2 ? "Maths" : c.name.slice(0, 7)}</textPath></text><text x="160" y="203" text-anchor="middle">${t}</text></svg>`)).join("")}</div></div>
+ <div class="terms">${[1, 2, 3, 4].map((t) => ui("term:" + t, `<svg viewBox="0 0 320 220"><defs><path id="arc${t}" d="M40 165 A124 124 0 0 1 280 165"/></defs><circle cx="160" cy="185" r="98"/><text><textPath href="#arc${t}" startOffset="50%" text-anchor="middle">Term ${t} ${c.i === 2 ? "Maths" : c.name.slice(0, 7)}</textPath></text><text x="160" y="203" text-anchor="middle">${t}</text></svg>`, "", `aria-label="Term ${t} ${c.i === 2 ? "Maths" : c.name}"`)).join("")}</div></div>
  <aside class="tasks">${instructor() ? ui("student", "Student View", "soft") : ""}${soft("announcements", ico("ListChecks", 16) + " View Course Stream")}${soft("calendar", line("calendar-month", 16) + " View Course Calendar")}${soft("notifications", ico("Bell", 16) + " View Course Notifications")}<h4>To Do</h4>${c.i === 2 || record().attempts.length ? "Nothing for now" : ctl("task", c.task)}</aside></div>`;
 }
 function moduleList(c, r) {
@@ -378,9 +378,10 @@ function uploadPanel(c, r, types) {
  <div class="uploadFlex">${ctl(r.files.length ? "addFile" : "choose", '<img src="assets/rocket.svg" alt="">Drag a file here, or<small>' + (r.files.length ? "Add another file" : "Choose a file to upload") + "</small>", "dropzone")}<span>or</span><div>${ui("photo", ico("Monitor") + " Webcam Photo", "soft")}${ctl("choose", line("folder") + " Canvas Files", "soft")}</div></div>${types}${!lab.id ? ui("sample", line("document", 15) + fileName(c, 1), "sample", 'draggable="true" title="Drag this practice file into the upload area or select it to attach"') : ""}</div>${sim.picker ? filePicker(c, r) : ""}`;
 }
 function filePicker(c) {
-  return `<div class="fileBackdrop"><div class="picker" role="dialog" aria-label="Practice files"><header>${ico("Folder")} Practice laptop wants to open ${closeUI("cancel", "Cancel")}</header><div class="path">${ico("ArrowLeft")} ${ico("Folder")} Alex　›　${sim.folder}</div><div class="browser"><aside>Quick access${["Desktop", "Downloads", "Documents", "Pictures"].map((t) => ui("folder:" + t, ico(t === "Desktop" ? "Monitor" : "Folder", 14) + t, sim.folder === t ? "highlight" : "")).join("")}</aside><div>Name <span>Date modified</span>${sim.folder === "Documents" ? [0, 2, 1, 3].map((n) => ctl("file" + n, ico("FileText", 15) + fileName(c, n) + "<small>08/06/2026</small>", sim.fileSelection === n ? "highlight" : "")).join("") : ui("folder:Documents", ico("Folder", 14) + " Documents")}</div></div><footer>File name: <input readonly value="${sim.fileSelection == null ? "" : fileName(c, sim.fileSelection)}"><span>All Files</span>${ui("open", "Open", "soft")}${ui("cancel", "Cancel", "soft")}</footer></div></div>`;
+  return `<div class="fileBackdrop"><div class="picker" role="dialog" aria-label="Practice files"><header>${ico("Folder")} Practice laptop wants to open ${closeUI("cancel", "Cancel")}</header><div class="path">${ico("ArrowLeft")} ${ico("Folder")} Alex　›　${sim.folder}</div><div class="browser"><aside>Quick access${["Desktop", "Downloads", "Documents", "Pictures"].map((t) => ui("folder:" + t, ico(t === "Desktop" ? "Monitor" : "Folder", 14) + t, sim.folder === t ? "highlight" : "")).join("")}</aside><div>Name <span>Date modified</span>${sim.folder === "Documents" ? [0, 2, 1, 3].map((n) => ctl("file" + n, ico("FileText", 15) + fileName(c, n) + "<small>08/06/2026</small>", sim.fileSelection === n ? "highlight" : "")).join("") : ui("folder:Documents", ico("Folder", 14) + " Documents")}</div></div><footer>File name: <input aria-label="File name" readonly value="${sim.fileSelection == null ? "" : fileName(c, sim.fileSelection)}"><span>All Files</span>${ui("open", "Open", "soft")}${ui("cancel", "Cancel", "soft")}</footer></div></div>`;
 }
 function focusPanel() {
+  if ($(".inboxBar")) filterStudentList("mail", sim.mailSearch || "");
   const panel = $(".picker") || $(".tray");
   if (panel) panel.querySelector("button")?.focus({ preventScroll: true });
 }
@@ -394,6 +395,7 @@ function uiAction(key) {
       lab.folded = !lab.folded;
       return renderLab();
     case "role":
+      stopReading();
       if (sim.preview) sim = lab.teacher;
       lab.schools ??= {};
       lab.schools[sim.instructor ? "teacher" : "student"] = sim;
@@ -402,6 +404,7 @@ function uiAction(key) {
         school(0, 0, !sim.instructor);
       return renderLab();
     case "resetSchool":
+      stopReading();
       if (sim.preview) return uiAction("resetStudent");
       sim = school(0, 0, sim.instructor);
       return renderLab();
@@ -416,6 +419,7 @@ function uiAction(key) {
       return renderLab();
     }
     case "leave":
+      stopReading();
       sim = lab.teacher;
       sim.drawer = null;
       return renderLab();
@@ -483,7 +487,7 @@ function uiAction(key) {
       sim.showComments = !sim.showComments;
       break;
     case "saveComment":
-      r.comment = sim.draft.comment || "";
+      r.comment = sim.draft.comment ?? r.comment ?? "";
       sim.showComments = false;
       break;
     case "sample":

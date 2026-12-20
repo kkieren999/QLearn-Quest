@@ -215,7 +215,36 @@ function questions(c) {
     },
   ];
 }
+// The deadline belongs to the attempt, even when the quiz is not visible.
+const quizSeconds = 15 * 60;
+function expireMaths(c, r) {
+  if (!mathsQuiz(c) || r.finished || r.started == null) return false;
+  const deadline = r.started + quizSeconds * 1000;
+  if (Date.now() < deadline) return false;
+  r.expired = true;
+  r.finished = true;
+  r.ended = deadline;
+  return true;
+}
+function checkQuizDeadline() {
+  if (!sim || !lab || lab.id || instructor()) return;
+  const r = sim.records[2];
+  if (
+    expireMaths(sim.catalog[2], r) &&
+    sim.c === 2 &&
+    ["taking", "quiz"].includes(sim.page)
+  ) {
+    simulate("score");
+    updateFrame(false);
+    return true;
+  }
+  return false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkQuizDeadline();
+});
 function quizPage(p, c, r) {
+  if (p === "quiz") expireMaths(c, r);
   const timed = mathsQuiz(c),
     title = quizTitle(c),
     list = questions(c),
@@ -271,7 +300,7 @@ function quizPage(p, c, r) {
     })
     .join("");
   const elapsed = Math.min(
-    timed ? 900 : Infinity,
+    timed ? quizSeconds : Infinity,
     Math.floor(((r.ended || Date.now()) - r.started) / 1000),
   );
   const duration =
@@ -280,23 +309,20 @@ function quizPage(p, c, r) {
       : Math.floor(elapsed / 60) + " min " + (elapsed % 60) + " sec";
   const mark = score + " out of " + total;
   if (review)
-    return `<div class="quizLayout review"><article><div class="submitted" role="status" ${r.confirmationClosed ? "hidden" : ""}>✓　 Quiz submitted${control("dismissQuiz", ico("X", 15), "", "aria-label='Dismiss confirmation'")}</div>${intro}<h4>Attempt History</h4><table><thead><tr><th></th><th>Attempt</th><th>Time</th><th>Score</th></tr></thead><tbody><tr><td>LATEST</td><td>${control("jump:0", "Attempt 1")}</td><td>${duration}</td><td>${mark}</td></tr></tbody></table><p>Score for this quiz: <b>${mark}</b><br>Submitted at ${quizTime(r.ended)}<br>This attempt took ${duration}.</p>${cards}</article><aside><strong>Submission Details:</strong><p>Time: ${duration}</p><p>Current Score: ${mark}</p><p>Kept Score: ${mark}</p></aside></div>`;
+    return `<div class="quizLayout review"><article><div class="submitted" role="status" ${r.confirmationClosed ? "hidden" : ""}>✓　 ${r.expired ? "Time’s up. Saved answers submitted." : "Quiz submitted"}${control("dismissQuiz", ico("X", 15), "", "aria-label='Dismiss confirmation'")}</div>${intro}<h4>Attempt History</h4><table><thead><tr><th></th><th>Attempt</th><th>Time</th><th>Score</th></tr></thead><tbody><tr><td>LATEST</td><td>${control("jump:0", "Attempt 1")}</td><td>${duration}</td><td>${mark}</td></tr></tbody></table><p>Score for this quiz: <b>${mark}</b><br>Submitted at ${quizTime(r.ended)}<br>This attempt took ${duration}.</p>${cards}</article><aside><strong>Submission Details:</strong><p>Time: ${duration}</p><p>Current Score: ${mark}</p><p>Kept Score: ${mark}</p></aside></div>`;
   return `<div class="quizLayout"><article><h2>${title}</h2>Started at ${quizTime(r.started)}<h3>Quiz Instructions</h3><p>Read the information and answer the questions as best you can.</p><hr>${cards}
  <div class="quizSubmit">${!timed ? (sim.q ? soft("backQ", "Previous") : soft("nextQ", "Next")) : ""}<span class="savedAt">${r.quiz.length ? "Saved at " + quizTime(r.savedAt || Date.now()) : ""}</span>${soft("finishQuiz", "Submit Quiz")}</div></article>
- <aside><h4>Questions</h4>${list.map((q, i) => control("jump:" + i, ico(r.flags?.[i] ? "Flag" : r.quiz[i] != null ? "CircleCheck" : "CircleHelp", 15) + " Question " + (i + 1))).join("")}<p>Time Running: ${control("clock", sim.hideClock ? "Show Time" : "Hide Time", "soft")}</p><span class="quizClock" ${sim.hideClock ? "hidden" : ""}>${timeString(timed ? 900 - elapsed : elapsed)}</span></aside></div>`;
+ <aside><h4>Questions</h4>${list.map((q, i) => control("jump:" + i, ico(r.flags?.[i] ? "Flag" : r.quiz[i] != null ? "CircleCheck" : "CircleHelp", 15) + " Question " + (i + 1))).join("")}<p>Time Running: ${control("clock", sim.hideClock ? "Show Time" : "Hide Time", "soft")}</p><span class="quizClock" ${sim.hideClock ? "hidden" : ""}>${timeString(timed ? quizSeconds - elapsed : elapsed)}</span></aside></div>`;
 }
 const timeString = (s) =>
   Math.floor(s / 60) + " Minutes, " + (s % 60) + " Seconds";
 setInterval(() => {
+  if (checkQuizDeadline()) return;
   const clock = $(".quizClock");
   if (!clock || !sim || sim.page !== "taking") return;
   const elapsed = Math.floor((Date.now() - record().started) / 1000);
-  const left = mathsQuiz(sc()) ? 900 - elapsed : elapsed;
+  const left = mathsQuiz(sc()) ? quizSeconds - elapsed : elapsed;
   clock.textContent = timeString(Math.max(0, left));
-  if (mathsQuiz(sc()) && left <= 0) {
-    record().expired = true;
-    act("finishQuiz");
-  }
 }, 1000);
 function jumpToQuestion(n) {
   const el = document.getElementById("question" + n);
@@ -402,7 +428,7 @@ function studentAction(key) {
     sim.event = null;
   }
   updateFrame(true);
-  if (sim.page === "inbox") filterStudentList("mail", sim.mailSearch || "");
+
   document
     .querySelector('[data-ui="student:' + key + '"]')
     ?.focus({ preventScroll: true });
@@ -424,11 +450,16 @@ function filterStudentList(type, value) {
   if (empty) empty.hidden = nodes.some((el) => !el.hidden);
   if (mail) {
     sim.mailSearch = value;
-    if ($(".mailBody"))
-      $(".mailBody").hidden = !nodes.some(
-        (el) =>
-          !el.hidden && el.dataset.ui === "student:message:" + sim.openMessage,
-      );
+    const present = nodes.some(
+      (el) =>
+        !el.hidden && el.dataset.ui === "student:message:" + sim.openMessage,
+    );
+    document.querySelectorAll(".inboxBar>div button").forEach((b) => {
+      b.disabled =
+        !present ||
+        (sim.folderView === "Trash" && b.dataset.ui === "student:trash");
+    });
+    if ($(".mailBody")) $(".mailBody").hidden = !present;
   }
 }
 document.addEventListener("change", ({ target: t }) => {
@@ -456,6 +487,7 @@ document.addEventListener("input", ({ target: t }) => {
   }
   if (t.dataset.listFilter) filterStudentList(t.dataset.listFilter, t.value);
   if (t.dataset.quiz != null) {
+    if (checkQuizDeadline() || record().finished) return;
     record().quiz[+t.dataset.quiz] = t.value;
     record().savedAt = Date.now();
     const i = Math.min(2, +t.dataset.quiz);
