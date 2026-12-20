@@ -841,7 +841,12 @@ function act(k, auto = false) {
     const before = sim.page;
     const msg = simulate(k);
     if (msg) toast(msg);
-    else updateFrame(before === sim.page);
+    else {
+      updateFrame(before === sim.page);
+      if (k === "nextQ" || k === "backQ") jumpToQuestion(sim.q);
+      if (sim.page === "calendar" && (k === "newEvent" || /^event\d/.test(k)))
+        $(".eventDetails")?.scrollIntoView({ block: "nearest" });
+    }
     return;
   }
   if (lab.finished || lab.stage === 3) {

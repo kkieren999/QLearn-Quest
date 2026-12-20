@@ -124,6 +124,10 @@ const samIdea = (c) =>
   ][c.source ?? c.i];
 function screenContent(p, c, r) {
   const { name, task, lesson, topic, teacher, prompt, resource, day } = c;
+  if (!instructor()) {
+    const view = studentScreen(p, c, r);
+    if (view != null) return view;
+  }
   const courses = sim.catalog;
   const head = (t) => `<h2>${t}</h2>`;
   const selected = sim.detail;
@@ -631,6 +635,7 @@ function simulate(k) {
       draft: {},
     });
   };
+  if (k === "news" || k === "oldNews") r[k + "Read"] = true;
   const has = (key) => d[key]?.trim().length >= 3;
   if (
     [
@@ -660,7 +665,7 @@ function simulate(k) {
   else if (/^event\d/.test(k)) {
     sim.event = a;
     sim.newEvent = false;
-  } else if (/^day/.test(k)) sim.day = a;
+  } else if (/^day/.test(k)) sim.day = k.startsWith("dayNeg") ? -a : a;
   else if (/^notify/.test(k)) sim.notify[Math.floor(a / 10)] = a % 10;
   else if (/^todo\d/.test(k)) {
     sim.c = a;
@@ -694,6 +699,7 @@ function simulate(k) {
         sim.options = null;
         break;
       case "newEvent":
+        delete d.event;
         sim.newEvent = true;
         sim.day = null;
         sim.event = null;
@@ -706,6 +712,10 @@ function simulate(k) {
         if (!has("event") || sim.day == null)
           return "Choose a date and enter an event title of at least 3 characters.";
         sim.events.push({ day: sim.day, title: d.event });
+        if (!instructor()) {
+          sim.calDate = sim.day;
+          sim.filter = null;
+        }
         go("calendar");
         break;
       case "compose":
@@ -734,11 +744,18 @@ function simulate(k) {
         if (!sim.teacher || !has("subject") || !has("body"))
           return "Choose a recipient and enter a subject and a message of at least 3 characters each.";
         sim.sent.push({
+          course: sim.c,
           subject: d.subject,
           body: d.body,
           to: c.teacher,
           file: sim.attachment,
         });
+        if (!instructor()) {
+          sim.folderView = "Sent";
+          sim.mailFilter = "";
+          sim.mailSearch = "";
+          sim.openMessage = sim.sent.length - 1;
+        }
         go("inbox");
         break;
       case "prev":
@@ -877,6 +894,7 @@ function simulate(k) {
         break;
       }
       case "take":
+        r.started ??= Date.now();
         sim.q = 0;
         go("taking");
         break;
@@ -892,7 +910,12 @@ function simulate(k) {
         r.quiz[1] = k === "true" ? 0 : 1;
         break;
       case "finishQuiz":
-        if (r.quiz[1] == null) return "Answer the second question first.";
+        if (!instructor() && mathsQuiz(c)) {
+          if (!r.expired && ![0, 1, 2, 3].every((i) => r.quiz[i]?.trim()))
+            return "Complete all four answer fields before submitting.";
+        } else if (r.quiz[1] == null || r.quiz[0] == null)
+          return "Answer both questions first.";
+        r.ended = Date.now();
         r.finished = true;
         go("score");
         break;

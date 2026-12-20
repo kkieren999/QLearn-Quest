@@ -125,24 +125,29 @@ function simHTML() {
             "grades",
             "modules",
             "discussions",
+            ...(!instructor() && !lab.id ? ["resources"] : []),
             "quizzes",
             "microsoft",
             "notebook",
             "collabs",
           ];
   const trail =
-    page === "lesson"
-      ? ["Pages", sim.reading || lessonTitle(c)]
-      : ["task", "submission", "receipt"].includes(page)
-        ? ["Assignments", c.task]
-        : page === "home"
-          ? []
-          : [localNav[parent]];
+    !instructor() && page === "resources"
+      ? ["Files"]
+      : !instructor() && ["quiz", "taking", "score"].includes(page)
+        ? ["Quizzes", quizTitle(c)]
+        : page === "lesson"
+          ? ["Pages", sim.reading || lessonTitle(c)]
+          : ["task", "submission", "receipt"].includes(page)
+            ? ["Assignments", c.task]
+            : page === "home"
+              ? []
+              : [localNav[parent]];
   const crumb = `<div class="crumb">${ui("menu", line("hamburger", 23), "", 'aria-label="Toggle course navigation"')}${ctl("home", c.name)}${trail.map((t, i) => ico("ChevronRight", 14) + (i === trail.length - 1 ? t : ctl(parent, t))).join("")}<span class="push"></span>${["lesson", "submission", "task"].includes(page) ? soft("notebook", ico("NotebookPen")) : ""}${["lesson", "home", "submission", "task"].includes(page) ? soft("reader", ico("BookOpen", 17) + " Immersive Reader") : ""}${finder("course", "Search this course")}</div>`;
   return `<div class="school ${sim.compact ? "compact" : ""} ${sim.preview ? "previewMode" : ""} ${sim.contrast ? "contrast" : ""} ${sim.dyslexia ? "readable" : ""}">
  <nav class="global" aria-label="Global navigation"><strong><em>Q</em><span>Learn</span></strong>${rail.map(([key, icon, title]) => ctl(key, (icon ? line(icon, 26) : avatar) + "<span>" + title + "</span>", active === key ? "current" : "", `aria-label="${title}" title="${title}"`)).join("")}${ui("compact", line(sim.compact ? "toggle-right" : "toggle-left", 25), "collapseRail", 'aria-label="Toggle global navigation"')}</nav>
  ${drawer ? tray(drawer) : ""}<div class="viewport" ${drawer ? "inert" : ""}>${inside ? crumb : ""}<div class="inner ${inside ? "inCourse" : ""}">
- ${inside && !sim.hideMenu ? `<nav class="subject" aria-label="Course navigation"><small>${year(c)}</small>${menu.map((k) => ctl(k, localNav[k], parent === k && page !== "lesson" ? "active" : "")).join("")}</nav>` : ""}
+ ${inside && !sim.hideMenu ? `<nav class="subject" aria-label="Course navigation"><small>${year(c)}</small>${menu.map((k) => ctl(k, k === "resources" ? "Files" : localNav[k], (menu.includes(page) ? page : parent) === k && page !== "lesson" ? "active" : "")).join("")}</nav>` : ""}
  <section class="sheet page-${page}" aria-label="Simulated QLearn content">${screenContent(page, c, r)}</section></div>
  ${page === "dash" ? "<footer>" + ["Conditions of Use", "Privacy", "Copyright"].map((x) => ui("info:" + x, x)).join(" | ") + "</footer>" : ""}</div>
  ${sim.preview ? `<div class="studentBar"><b>You are currently logged into Student View</b><i>Resetting the test student will clear all history for this student, allowing you to view the course as a brand new student.</i>${ui("resetStudent", "Reset Student", "soft")}${ui("leave", "Leave Student View", "soft")}</div>` : ""}</div>`;
@@ -279,6 +284,7 @@ function moduleList(c, r) {
          ]
            .map(extra)
            .join("") +
+         (instructor() ? "" : item("quiz", quizTitle(c))) +
          week("Core Week 04 - Statistics")
        : ""
      : ctl(
@@ -379,6 +385,7 @@ function focusPanel() {
   if (panel) panel.querySelector("button")?.focus({ preventScroll: true });
 }
 function uiAction(key) {
+  if (key.startsWith("student:")) return studentAction(key.slice(8));
   const [k, arg, destination] = key.split(":"),
     r = record(),
     previous = sim.drawer;

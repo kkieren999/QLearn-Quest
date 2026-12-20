@@ -191,7 +191,7 @@ function curriculum(v) {
   const cal = step("calendar", "Open the Calendar in the main navigation.");
   const filter = step(
     "filter" + v,
-    "Select " + name + " in the course filter.",
+    "Select " + name + " under Calendars.",
   );
   const event = step(
     "event" + v,
@@ -632,7 +632,7 @@ function curriculum(v) {
         step("quiz", "Open Quick quiz. Check the time and attempts allowed."),
         step("take", "Start the practice quiz."),
         step("answer" + v, quizPrompt + " Select “" + answers[v] + "”."),
-        step("nextQ", "Go to the next question."),
+        step("nextQ", "Choose Next to move to Question 2."),
         step("true", "Choose True for the second statement."),
         step(
           "finishQuiz",
@@ -688,7 +688,7 @@ function curriculum(v) {
         ". Include a subject, a polite question and your draft.",
       [
         step("inbox", "Open Inbox."),
-        step("compose", "Choose Compose a new message."),
+        step("compose", "Select the pencil icon to compose a new message."),
         step("selectCourse" + v, "Choose " + name + " to find its teacher."),
         step("teacher", "Select " + teacher + " as the recipient."),
         step("paperclip", "Choose Attach to include a document."),

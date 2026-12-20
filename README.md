@@ -26,6 +26,10 @@ Open **Practice QLearn** to use the six student courses. **Instructor dashboard*
 
 Use **Hide coach** for more space during a guided task. **Show coach** restores instructions at the same step. In free practice you can drag the sample document into the upload area or choose a fictional document from the simulated laptop. Selecting a file and submitting it are separate actions. Camera, Studio, cloud tools and email are simulations. The account drawer offers high contrast and a more readable font for the current exercise.
 
+The student calendar opens on 8 June 2026. Switch between Month, Week and Agenda, select a course or add a personal event. The Inbox starts empty. Use the pencil icon to compose a simulated message and look under Sent to review it.
+
+In free practice, open **Mathematics → Modules → Expand All → Week 3 See Plan Do Check Quiz 1** to try a timed, three-question quiz and review marks. The guided quiz keeps its two original questions and has no time limit.
+
 ## Scoring
 
 A green **✓ Correct!** popup and four-note chime confirm each correct student action. An incorrect action or answer shows a red **✕ Try again!** popup with a descending two-note tone. Check the coach for guidance. Settings lets you mute mistake tones separately, mute all sound effects or reduce motion. Demonstrations, Show me and free practice do not trigger the cue.
@@ -59,6 +63,7 @@ Open http://127.0.0.1:8173/ in a browser. GitHub Pages can serve the root of mai
 
 - **lessons.js** defines the fictional courses, two activity variants and 30 knowledge checks.
 - **sim.js** manages practice activities and the temporary student record.
+- **student.js** and **student.css** provide student views for the course drawer, calendar, inbox, files, announcements, collaborations and quizzes.
 - **canvas.js** renders the school navigation, dashboard, course pages and assignment controls.
 - **app.js** manages pathways, coaching, checks, progress and rewards.
 - **style.css** and **sim.css** style the learning hub and school respectively.
@@ -72,6 +77,7 @@ python tests/recovery.py
 python tests/scoring.py
 python tests/feedback.py
 python tests/canvas_ui.py
+python tests/student_ui.py
 ```
 
 ## References and credits

@@ -1,0 +1,723 @@
+#simulation {
+  .tray .courseTray h2 {
+    margin: 0;
+  }
+  .courseTray hr {
+    margin: 18px 0;
+  }
+  .courseTray button {
+    display: flex;
+    justify-content: flex-start;
+    min-height: 24px;
+    margin: 0 0 12px;
+    width: 100%;
+  }
+  .courseTray small {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #657482;
+  }
+  .courseTray p {
+    margin-top: 36px;
+  }
+  .calendarLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 72px;
+    padding-left: 24px;
+  }
+  .calendarTools,
+  .inboxBar,
+  .inboxBar > div,
+  .quizSubmit,
+  .quizMeta,
+  .noticeTools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .calendarTools {
+    padding: 12px 0 36px;
+    border-bottom: 1px solid #d5dade;
+    gap: 6px;
+  }
+  .calendarTools .soft,
+  .inboxBar .soft,
+  .noticeTools .soft {
+    min-height: 40px;
+    border: 1px solid var(--rule);
+    margin: 0;
+  }
+  .calendarTools .soft {
+    padding: 8px 14px;
+  }
+  .calendarTools > div:not(.modes) button {
+    padding: 4px;
+    color: #687b89;
+  }
+  .calendarTools .modes {
+    margin-left: auto;
+  }
+  .calendarTools .modes button {
+    border-radius: 0;
+  }
+  .calendarTools .active {
+    background: #58696c;
+    color: white;
+  }
+  .calendarTools .monthTitle {
+    color: var(--navy);
+    font-size: 18px;
+    text-decoration: underline;
+  }
+  .monthGrid,
+  .miniMonth,
+  .dayChoices {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .monthGrid {
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid #d5dade;
+  }
+  .monthGrid > b {
+    padding: 14px 0;
+    text-align: center;
+    text-transform: uppercase;
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .monthGrid > div {
+    min-height: 107px;
+    border-left: 1px solid #d5dade;
+    border-top: 1px solid var(--rule);
+    padding: 0 3px;
+  }
+  .monthGrid .today {
+    background: var(--grey);
+  }
+  .monthGrid .date {
+    display: flex;
+    color: var(--slate);
+    margin-left: auto;
+    min-width: 22px;
+    min-height: 24px;
+  }
+  .monthGrid .muted .date,
+  .miniMonth .muted {
+    color: #788491;
+  }
+  .deadline,
+  .personal {
+    display: block;
+    border-radius: 3px;
+    background: #edf4fc;
+    color: var(--slate);
+    border-left: 4px solid var(--event, #4176b6);
+    padding: 4px;
+    margin: 3px 0;
+    font-size: 13px;
+    line-height: 1.3;
+    min-height: 24px;
+    overflow-wrap: anywhere;
+    width: 100%;
+  }
+  .agendaDay {
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .eventDetails {
+    padding: 16px;
+    border: 1px solid #abb6bd;
+    margin-top: 8px;
+    box-shadow: 0 2px 5px #0002;
+  }
+  .eventDetails > button:first-child {
+    float: right;
+  }
+  .dayChoices {
+    margin-top: 12px;
+    max-width: 420px;
+  }
+  .dayChoices button {
+    margin: 0;
+    padding: 3px;
+  }
+  .miniMonth {
+    border: 1px solid var(--rule);
+    text-align: center;
+    padding-bottom: 6px;
+  }
+  .miniMonth header {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 4px;
+  }
+  .miniMonth button {
+    color: var(--navy);
+    min-height: 26px;
+  }
+  .miniMonth .soft {
+    border: none;
+    background: none;
+    padding: 5px;
+    margin: 0;
+  }
+  .miniMonth .current {
+    background: var(--navy);
+    color: white;
+    justify-self: center;
+    width: 26px;
+    border-radius: 100%;
+  }
+  .calendarLayout details {
+    margin: 30px 0;
+  }
+  .calendarLayout summary {
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 14px;
+    padding: 7px 5px;
+    border-bottom: 1px solid var(--rule);
+    cursor: pointer;
+  }
+  .calendarLayout details small {
+    padding: 7px 12px;
+  }
+  .courseFilters {
+    max-height: 310px;
+    overflow: auto;
+    padding: 4px 6px;
+  }
+  .courseFilters button {
+    display: flex;
+    align-items: baseline;
+    justify-content: start;
+    gap: 10px;
+    width: 100%;
+    line-height: 1.5;
+    color: var(--navy);
+    font-size: 14px;
+    padding: 4px 0;
+    min-height: 28px;
+  }
+  .courseFilters i {
+    background: #4176b6;
+    width: 13px;
+    height: 13px;
+    flex: none;
+    border-radius: 2px;
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+  .courseFilters button[aria-pressed="true"] {
+    font-weight: bold;
+  }
+  .courseFilters:has([data-s="filterAll"][aria-pressed="false"])
+    [aria-pressed="false"]
+    i {
+    opacity: 0.28;
+  }
+  .inner:has(.inboxBar) {
+    padding: 0;
+  }
+  .inboxBar {
+    background: var(--grey);
+    padding: 18px 20px;
+    border-bottom: 1px solid #8b979f;
+    gap: 12px;
+  }
+  .inboxBar select,
+  .inboxBar label,
+  .noticeTools input,
+  .noticeTools select,
+  .answers input {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid #87939e;
+    border-radius: 3px;
+    padding: 0 12px;
+    height: 38px;
+    background: white;
+    font-size: 16px;
+  }
+  .inboxBar select,
+  .inboxBar label {
+    min-width: 128px;
+  }
+  .inboxBar label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .inboxBar input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+  }
+  .inboxBar .soft {
+    width: 38px;
+    padding: 6px;
+    border-color: #d5dade;
+  }
+  .inboxBar .soft:disabled {
+    opacity: 0.45;
+  }
+  .inboxBar [data-s="compose"],
+  .inboxBar > div {
+    margin-left: 18px;
+  }
+  .inboxBar > div {
+    gap: 6px;
+  }
+  .mailEmpty,
+  .noticeEmpty {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    padding: 30px 0;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .mailEmpty img {
+    width: 160px;
+  }
+  .mailItem {
+    display: block;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--rule);
+    width: 100%;
+  }
+  .mailBody {
+    padding: 24px;
+  }
+  .mailBody p {
+    white-space: pre-wrap;
+    margin: 20px 0;
+  }
+  .noticeTools {
+    margin: 10px 0 18px;
+  }
+  .noticeTools select {
+    flex: 0 0 100%;
+  }
+  .noticeTools input {
+    min-width: 130px;
+  }
+  .noticeEmpty .lineIcon {
+    color: #74bada;
+  }
+  .noticeEmpty h2 {
+    margin-top: 18px;
+    border: none;
+  }
+  .collabLayout,
+  .quizLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 72px;
+    padding-top: 8px;
+  }
+  .collabLayout h2,
+  .quizLayout h2 {
+    border: 0;
+    margin: 0 0 10px;
+    padding: 0;
+    font-size: 28px;
+  }
+  .collabLayout p {
+    margin-bottom: 16px;
+  }
+  .collabLayout .srow {
+    border-top: 1px solid var(--rule);
+  }
+  .quizLayout h2,
+  .quizLayout h3 {
+    font-weight: bold;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+  .quizLayout h3 {
+    margin: 6px 0 22px;
+  }
+  .quizLayout h4 {
+    font-size: 24px;
+    font-weight: 400;
+    margin: 0 0 6px;
+  }
+  .quizLayout aside {
+    align-self: start;
+  }
+  .quizLayout aside > button {
+    display: flex;
+    min-height: 24px;
+    margin-left: 32px;
+  }
+  .quizLayout aside .soft {
+    font-size: 12px;
+    padding: 4px 7px;
+    margin: 0;
+    min-height: 29px;
+  }
+  .quizLayout aside p {
+    margin: 16px 0 0;
+  }
+  .quizLayout hr {
+    border-color: #aaa;
+    margin: 44px 0 28px;
+  }
+  .quizMeta {
+    border-block: 1px solid #aaa;
+    padding: 10px 5px;
+    gap: 12px 28px;
+    margin-bottom: 18px;
+  }
+  .quizMeta b {
+    margin-right: 6px;
+  }
+  .takeQuiz {
+    text-align: center;
+    padding: 65px 0 45px;
+    border-bottom: 1px solid #a4a4a4;
+  }
+  .question {
+    margin: 0 5% 42px;
+    position: relative;
+    border: 1px solid #aaa;
+    scroll-margin: 30px;
+  }
+  .question header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 20px;
+    font-size: 18px;
+    font-weight: bold;
+    background: var(--grey);
+    border-bottom: 1px solid #aaa;
+  }
+  .question header span {
+    font-weight: 400;
+  }
+  .question > div {
+    padding: 32px 20px;
+  }
+  .question p {
+    margin: 12px 0;
+  }
+  .question .flag {
+    position: absolute;
+    right: 100%;
+    width: 36px;
+    top: 4px;
+    color: #6f98bc;
+  }
+  .question .flagged {
+    color: #ba510c;
+  }
+  .flagged svg {
+    fill: currentColor;
+  }
+  .answers {
+    margin-top: 24px;
+  }
+  .answers input {
+    width: 215px;
+    margin: 6px 4px 6px 0;
+  }
+  .answers input[readonly] {
+    background: var(--grey);
+  }
+  .quizChoice,
+  .reviewChoice {
+    display: flex;
+    justify-content: start;
+    gap: 10px;
+    padding: 7px 4px;
+    width: 100%;
+    border-top: 1px solid var(--rule);
+    color: var(--slate);
+  }
+  .quizChoice[aria-pressed="true"] {
+    color: var(--blue);
+    font-weight: bold;
+  }
+  .quizSubmit {
+    justify-content: end;
+    border: 1px solid #aaa;
+    padding: 6px;
+  }
+  .quizSubmit button {
+    margin: 0;
+  }
+  .quizSubmit .savedAt {
+    margin-left: auto;
+    font-size: 14px;
+  }
+  .submitted {
+    background: white;
+    margin-bottom: 16px;
+    border: 1px solid green;
+    border-left: 30px solid green;
+    padding: 6px 12px;
+    box-shadow: 0 2px 6px #0002;
+  }
+  .submitted button {
+    min-height: 22px;
+    float: right;
+  }
+  .review aside > * {
+    display: block;
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .review article h4 {
+    margin: 80px 0 12px;
+  }
+  .review table {
+    width: 100%;
+    text-align: left;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+  .review th,
+  .review td {
+    border-bottom: 1px solid #abb4ba;
+    padding: 5px;
+  }
+  .review .question {
+    margin: 46px 11%;
+    border-color: var(--result);
+  }
+  .question.wrong {
+    --result: #d81f26;
+  }
+  .question.right {
+    --result: #00863e;
+  }
+  .verdict {
+    position: absolute;
+    bottom: 100%;
+    left: -1px;
+    color: white;
+    background: var(--result);
+    padding: 4px 8px;
+    font-size: 14px;
+    border-radius: 4px 4px 0 0;
+  }
+}
+@container (max-width:1100px) {
+  #simulation .calendarLayout,
+  #simulation .quizLayout,
+  #simulation .collabLayout {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    padding-left: 0;
+  }
+  #simulation .inboxBar > div,
+  #simulation .inboxBar [data-s="compose"] {
+    margin-left: 0;
+  }
+  #simulation .calendarTools .soft {
+    padding: 6px 9px;
+  }
+  #simulation .question {
+    margin-left: 32px;
+    margin-right: 0;
+  }
+}
+@container (max-width:890px) {
+  #simulation .calendarLayout,
+  #simulation .quizLayout,
+  #simulation .collabLayout {
+    display: flex;
+    flex-direction: column;
+  }
+  #simulation .calendarLayout aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+  #simulation .calendarLayout details {
+    margin: 0;
+  }
+  #simulation .quizLayout:not(.review) aside {
+    order: -1;
+  }
+  #simulation .quizLayout aside > button {
+    display: inline-flex;
+    margin: 0 10px 0 0;
+  }
+  #simulation .quizLayout aside h4 {
+    font-size: 18px;
+  }
+  #simulation .quizLayout aside p {
+    display: inline-block;
+    margin: 0 10px 0 0;
+  }
+  #simulation .quizLayout article {
+    min-width: 0;
+  }
+}
+@container (max-width:620px) {
+  #simulation .calendarTools {
+    padding: 0 0 12px;
+  }
+  #simulation .monthGrid > div {
+    min-height: 64px;
+    padding: 0;
+  }
+  #simulation .monthGrid > b {
+    font-size: 11px;
+  }
+  #simulation .monthGrid .deadline,
+  #simulation .monthGrid .personal {
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 2px;
+    border-left-width: 2px;
+  }
+  #simulation .inboxBar {
+    padding: 10px;
+    gap: 6px;
+  }
+  #simulation .inboxBar select,
+  #simulation .inboxBar label {
+    min-width: 103px;
+    font-size: 14px;
+    padding: 0 6px;
+  }
+  #simulation .question > div,
+  #simulation .question header {
+    padding: 10px;
+  }
+  #simulation .review .question {
+    margin-inline: 0;
+  }
+  #simulation .quizLayout h2,
+  #simulation .quizLayout h3 {
+    font-size: 22px;
+  }
+  #simulation .quizLayout {
+    gap: 12px;
+  }
+  #simulation .quizMeta {
+    gap: 8px;
+  }
+}
+#simulation {
+  .courseFiles h2 {
+    border: 0;
+    font-size: 34px;
+    font-weight: bold;
+  }
+  .courseFiles label {
+    font-weight: bold;
+  }
+  .courseFiles input {
+    display: block;
+    width: 100%;
+    height: 38px;
+    border: 1px solid #87939e;
+    border-radius: 3px;
+    padding: 8px;
+    margin: 8px 0 32px;
+  }
+  .courseFiles h3 {
+    font-size: 16px;
+  }
+  .courseFiles table {
+    border-collapse: collapse;
+    text-align: left;
+    width: 100%;
+    margin: 26px 0;
+  }
+  .courseFiles td,
+  .courseFiles th {
+    padding: 12px;
+    border-bottom: 1px solid #8e9bab;
+  }
+  .courseFiles td button {
+    gap: 16px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .courseFiles .lineIcon {
+    color: var(--slate);
+  }
+  .fileNav {
+    display: flex;
+    justify-content: space-between;
+  }
+  .page-grades .srow {
+    border: 1px solid var(--rule);
+    border-top: none;
+  }
+  .page-grades .srow:nth-of-type(even) {
+    background: var(--grey);
+  }
+  .page-grades .srow:hover {
+    background: #e7f3fd;
+  }
+  .review td:first-child {
+    white-space: nowrap;
+  }
+}
+@container (max-width:620px) {
+  #simulation .monthGrid > div {
+    display: contents;
+  }
+  #simulation .monthGrid .date {
+    width: 100%;
+    height: 38px;
+    border: 1px solid var(--rule);
+  }
+  #simulation .monthGrid .today .date {
+    background: var(--navy);
+    color: white;
+  }
+  #simulation .monthGrid .date:has(+ .deadline),
+  #simulation .monthGrid .date:has(+ .personal) {
+    box-shadow: inset 0 -4px #328ddd;
+  }
+  #simulation .monthGrid .deadline,
+  #simulation .monthGrid .personal {
+    order: 1;
+    grid-column: 1/-1;
+    font-size: 14px;
+    padding: 8px;
+  }
+  #simulation .monthGrid :is(.deadline, .personal):before {
+    content: attr(data-date);
+    display: block;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 3px;
+  }
+  #simulation .courseFiles :is(td, th) {
+    padding: 6px;
+    font-size: 14px;
+  }
+  #simulation .courseFiles :is(td, th):nth-child(2) {
+    display: none;
+  }
+  #simulation .courseFiles td button {
+    gap: 4px;
+    font-size: 14px;
+  }
+}
