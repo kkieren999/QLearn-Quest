@@ -34,6 +34,12 @@ function blank() {
     mistakeSounds: true,
     contrast: false,
     motion: false,
+    owned: [],
+    gear: {},
+    wishes: [],
+    setups: [],
+    nickname: "",
+    portrait: "pip",
     bought: [],
     theme: 0,
   };
@@ -58,7 +64,7 @@ function restoreProfile(prior) {
     result.bought = [
       ...new Set(
         prior.bought.filter(
-          (i) => Number.isInteger(i) && i > 0 && i < shop.length,
+          (i) => Number.isInteger(i) && i > 0 && i < homeThemes.length,
         ),
       ),
     ];
@@ -127,6 +133,7 @@ function loadProfile() {
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw Error("Invalid save");
     profile = restoreProfile(data);
+    rewardBook.restore(data);
     if (!data.advance) save();
   } catch {
     saveBlocked = true;
@@ -204,16 +211,6 @@ const canOpen = (id) => done(id) || id === nextId();
 const skillNumber = (id) => String(id).padStart(2, "0");
 const reducedMotion = () =>
   profile.motion || matchMedia("(prefers-reduced-motion: reduce)").matches;
-const shop = [
-  ["Lilac trail", 0, "#efebff", "#d7cdff"],
-  ["Ocean breeze", 20, "#dcf8ff", "#9fe4fb"],
-  ["Mint meadow", 40, "#ddfaf0", "#95efd5"],
-  ["Peach sunrise", 60, "#fff0df", "#ffd499"],
-  ["Berry skies", 90, "#ffe7f4", "#ffbedd"],
-  ["Golden hour", 90, "#fff5ce", "#ffe07f"],
-];
-const coins = () =>
-  xp() / 5 - profile.bought.reduce((sum, i) => sum + shop[i][1], 0);
 const brand = () =>
   btn(
     "home",
@@ -233,7 +230,7 @@ function toast(msg) {
 }
 function chime(
   notes = [740],
-  { wave = "sine", interval = 0.085, duration = 0.35 } = {},
+  { wave = "sine", interval = 0.085, duration = 0.35, volume = 0.075 } = {},
 ) {
   if (!profile.sound) return;
   try {
@@ -247,7 +244,7 @@ function chime(
       tone.type = wave;
       tone.frequency.value = frequency;
       level.gain.setValueAtTime(0.0001, start);
-      level.gain.exponentialRampToValueAtTime(0.075, start + 0.012);
+      level.gain.exponentialRampToValueAtTime(volume, start + 0.012);
       level.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       tone.connect(level).connect(ctx.destination);
       tone.start(start);
@@ -268,7 +265,9 @@ function correctAction() {
   // A fresh child restarts the animation even on rapid consecutive clicks.
   $("#success").innerHTML = `<span>${ico("Check", 21)} Correct!</span>`;
   feedbackTimer = setTimeout(clearFeedback, 1500);
-  chime([523, 659, 784, 1047]);
+  playRewardSound(profile.gear.Sound);
+  if (profile.gear.Effect && profile.gear.Effect !== "classic")
+    playEffect($("#success"), profile.gear.Effect, 10);
 }
 
 function wrongAction() {
@@ -317,8 +316,17 @@ function popup(title, body, buttons = "") {
 function style() {
   document.body.classList.toggle("contrast", profile.contrast);
   document.body.classList.toggle("still", profile.motion);
-  document.body.style.setProperty("--hero", shop[profile.theme][2]);
-  document.body.style.setProperty("--halo", shop[profile.theme][3]);
+  document.body.style.setProperty("--hero", homeThemes[profile.theme][2]);
+  document.body.style.setProperty("--halo", homeThemes[profile.theme][3]);
+  const gear = profile.gear;
+  app.style.setProperty("--accent", rewardBook.get(gear.Accent)?.colour || "");
+  app.style.setProperty("--pointer", rewardArt.pointerStyle(gear.Cursor));
+  app.classList.toggle("customPointer", !!gear.Cursor);
+  app.classList.toggle("night", !!gear.Theme);
+  document.body.classList.toggle(
+    "customEffect",
+    !!gear.Effect && gear.Effect !== "classic",
+  );
 }
 function render() {
   style();
@@ -341,21 +349,52 @@ function render() {
           : "Welcome to QLearn Quest!",
     skills: "Your skills",
     achievements: "Your achievements",
-    rewards: "Rewards shop",
   }[route];
   document.title = "QLearn Quest · " + title;
   app.innerHTML = `<header><div class="wrap bar">${brand()}<nav class="top">${nav.map(([k, i, n]) => btn(k, ico(i) + n, k === route ? "active" : "", k === route ? 'aria-current="page"' : "")).join("")}</nav><div class="actions">${btn("rewards", ico("Gift") + "Rewards", "reward")}${iconBtn("settings", "Settings", "Settings")}</div></div></header>
  <main class="wrap hub"><div class="between title"><h1>${title}</h1>${stats()}</div>
- ${{ home: homePage, skills: skillPage, achievements: achievementsPage, rewards: shopPage }[route]()}
+ ${{ home: homePage, skills: skillPage, achievements: achievementsPage }[route]()}
  <footer class="between"><span>${ico("Monitor", 16)} ${saved ? "Progress saves automatically. Use the same device and browser profile next time." : "Storage unavailable. Progress is temporary."}</span>${btn("help", "How it works " + ico("CircleHelp", 16), "link")}</footer></main>`;
+}
+function rewardSummary() {
+  const goal = rewardBook.wishes()[0];
+  const left = goal && Math.max(0, goal.price - coins());
+  const personalised =
+    profile.nickname ||
+    profile.portrait !== "pip" ||
+    rewardBook.items.some(
+      (x) => x.category === "Profile" && rewardBook.active(x),
+    );
+  if (!goal && !personalised && route !== "achievements") return "";
+  const identity =
+    personalised || route === "achievements"
+      ? btn(
+          "profile",
+          rewardArt.identity() + ico("Pencil", 16),
+          "rpEdit",
+          `aria-label="Edit profile for ${esc(profile.nickname || "Learner")}"`,
+        )
+      : "";
+  const saving = goal
+    ? btn(
+        "goal",
+        `${ico("Target", 22)}<b>${left ? "Saving for" : "Ready to buy"} · ${goal.name}</b>
+    <progress aria-label="Coins saved" max="${goal.price}" value="${coins()}"></progress>
+    ${left ? left + " coins to go" : "View reward"} ${ico("ChevronRight", 18)}`,
+        "rpGoal",
+      )
+    : "";
+  return `<div class="rpSummary">${identity}${saving}${route === "achievements" ? btn("rewards", ico("Gift") + "Rewards shop", "pale") : ""}</div>`;
 }
 function homePage() {
   const next = nextId();
   const resume = (xp() || progress(next).length) && next;
-  return `<section class="hero"><div><h2>QLearn <em>Quest.</em></h2><h3>Explore. Practise. Master.</h3>
+  const wall = profile.gear.Wallpaper;
+  return `<section class="hero ${wall ? "rpScenic" : ""}" ${wall ? `data-wall="${wall}"` : ""}><div><h2>QLearn <em>Quest.</em></h2><h3>Explore. Practise. Master.</h3>
  <p>${resume ? "Up next · " + lessons[0][next - 1].title + ". Pick up where you left off in your practice school." : total() === 30 ? "You’ve mastered all 30 skills. Revisit a lesson or explore the practice school." : "Start with your first QLearn skill. Complete each skill to unlock the next one."}</p>
  <div class="actions">${resume ? btn(profile.reveal === next ? "skills" : "start" + next, "Continue learning " + nextArrow, "primary") + btn("skills", "View skills " + ico("BookOpen", 17), "secondary") : total() === 30 ? btn("achievements", "View achievements " + nextArrow, "primary") + btn("free", "Practice QLearn", "secondary") : btn("start1", "Start learning " + nextArrow, "primary") + btn("diagnostic", "Try the skills check " + ico("Target", 17), "secondary")}</div></div>
- <div class="trail">${art()}</div></section>
+ <div class="trail">${rewardArt.buddy()}</div></section>
+ ${rewardSummary()}
  <div class="between heading"><h2>Your pathways</h2>${btn("skills", "View all skills " + nextArrow, "link")}</div>
  <div class="grid">${paths.map(([name, desc], i) => btn("tab" + i, `<span class="pathHead">${badge(i)}<span><b>QLearn ${name}</b><span class="sub">${unlocked(i) ? desc : ico("Lock", 14) + " Unlock with " + paths[i - 1][0]}</span></span>${ico("ChevronRight")}</span>${meter(count(i), ids(i).length)}`, "card path t" + i)).join("")}</div>
  <h2 class="heading">Explore</h2><div class="grid duo">${btn("intro", art() + '<span><b>Meet Pip</b><span class="sub">New to QLearn? Start here</span></span>' + ico("ChevronRight"), "card pathHead")}${btn("free", art("map") + '<span><b>Practice QLearn</b><span class="sub">Explore freely in a simulated school</span></span>' + ico("ChevronRight"), "card pathHead")}</div>`;
@@ -466,7 +505,7 @@ function revealSkill(id) {
   veil.addEventListener("animationcancel", clearVeil);
 }
 function achievementsPage() {
-  return `<div class="grid">${paths.map(([title, , , award], i) => `<section class="card path t${i}"><span class="pathHead">${badge(i)}<span><b>${award}</b><span class="sub">${complete(i) ? "Earned" : "Complete " + title}</span></span>${ico(complete(i) ? "Check" : "Lock")}</span>${meter(count(i), ids(i).length)}</section>`).join("")}</div>
+  return `${rewardSummary()}<div class="grid">${paths.map(([title, , , award], i) => `<section class="card path t${i}"><span class="pathHead">${badge(i)}<span><b>${award}</b><span class="sub">${complete(i) ? "Earned" : "Complete " + title}</span></span>${ico(complete(i) ? "Check" : "Lock")}</span>${meter(count(i), ids(i).length)}</section>`).join("")}</div>
  <h2 class="heading">Milestones</h2><div class="grid">${[
    ["Flag", "First steps", "Complete your first skill", total() > 0],
    ["FileCheck2", "Handed in", "Verify your first submission", done(12)],
@@ -493,10 +532,8 @@ function achievementsPage() {
    )
    .join("")}</div>`;
 }
-function shopPage() {
-  return `<h2>Home themes</h2><p>Earn one coin for every 5 XP. Choose a background for Pip.</p><div class="grid">${shop.map(([n, cost, bg, halo], i) => `<section class="card theme"><div style="background:radial-gradient(circle,${halo} 0 56px,${bg} 57px)">${art()}</div><b>${n}</b>${btn("buy" + i, i === profile.theme ? "Equipped " + ico("Check") : !i || profile.bought.includes(i) ? "Equip" : "Buy · " + cost + " coins", "pale", i === profile.theme ? "disabled" : "")}</section>`).join("")}</div>`;
-}
 function navigate(to, explicitTab = false) {
+  if (to === "rewards") return openRewards();
   clearTimeout(returnTimer);
   const reveal =
     to === "skills" && profile.reveal === nextId() ? profile.reveal : 0;
@@ -677,10 +714,19 @@ function renderLab() {
   clearTimeout(autoTimer);
   const { id, test, stage, step, finished, hint, playing } = lab;
   const free = !id;
+  const wallet =
+    stage === 0 || stage === 3
+      ? ""
+      : btn(
+          "rewards",
+          ico("Gift", 17) + `<span class="labWallet">${coins()}</span>`,
+          "reward wallet",
+          `aria-label="Rewards shop, ${coins()} coins" title="Rewards shop"`,
+        );
   if (finished || lab.wrong) lab.folded = false;
   app.innerHTML = free
     ? `<main class="lab free"><div class="practiceBar">${btn("home", ico("ArrowLeft", 16) + " Quest")}<strong>Practice QLearn</strong><small>Fictional school · Nothing is sent</small>${ui("role", sim.instructor ? "Student dashboard" : "Instructor dashboard")}${ui("resetSchool", "Reset school")}</div><div class="workspace">${frame()}</div></main>`
-    : `<header class="labBar"><div class="bar">${brand()}${btn("skills", ico("ArrowLeft", 16) + "Skills", "back")}<div class="actions"><small>${saved ? "Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward")}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
+    : `<header class="labBar"><div class="bar">${brand()}${btn("skills", ico("ArrowLeft", 16) + "Skills", "back")}<div class="actions"><small>${saved ? "Progress saved" : "Temporary session"}</small>${iconBtn("sound", profile.sound ? "Volume2" : "VolumeX", "Toggle sound")}${btn("achievements", ico("Zap", 16) + xp() + " XP", "reward", `title="Achievements" aria-label="Achievements, ${xp()} XP"`)}${wallet}${iconBtn("fullscreen", document.fullscreenElement ? "Minimize" : "Maximize", "Toggle full screen")}</div></div></header>
  <main class="lab"><div class="labTitle"><h1>${skill().title}</h1><div class="stageRow">${stageBar()}</div>${stage === 3 ? "" : ui("coach", lab.folded ? "Show coach" : "Hide coach", "secondary")}</div>
  ${stage === 3 ? knowledge() : `<div class="workspace ${lab.folded ? "folded" : ""}">${frame()}${coach()}</div>`}</main>`;
   focusPanel();
@@ -766,7 +812,7 @@ function coachEnd() {
       ? `You used help on ${remaining} ${remaining === 1 ? "step" : "steps"}. Retry just ${remaining === 1 ? "that step" : "those steps"} on your own to earn the independent reward.`
       : "Answer one final question to finish this skill.";
   const next = demo ? 1 : remaining ? 2 : 3;
-  return `<div class="end">${art()}<h2>${heading}</h2>${payout(reward)}
+  return `<div class="end">${rewardArt.buddy()}<h2>${heading}</h2>${payout(reward)}
  <p>${message}</p>
  ${btn("stage" + next, (remaining ? "Retry " + remaining + (remaining === 1 ? " step" : " steps") : stages[next]) + nextArrow, "primary")}
  ${stage === 1 && !remaining ? btn("stage2", "Optional challenge", "pale") : ""}
@@ -826,8 +872,8 @@ function coach() {
    finished
      ? coachEnd()
      : `
- <div class="coachText" aria-live="polite"><small>${review ? "Check" : "Step"} ${position + 1} of ${length}</small>
- <h3>${demo ? "Watch Pip" : review ? "On your own" : guide ? "Your turn" : "Your mission"}</h3>
+ <div class="coachText" aria-live="polite"><div class="coachBuddy">${rewardArt.buddy()}</div><small>${review ? "Check" : "Step"} ${position + 1} of ${length}</small>
+ <h3>${demo ? "Watch " + rewardBook.voices[rewardArt.companion()][0] : review ? "On your own" : guide ? "Your turn" : "Your mission"}</h3>
  <p>${instruction}</p>
  ${demo && target().value ? note("Example · " + Object.values(target().value).map(esc).join(" / ")) : ""}
  ${hint ? note((guide ? "Look for the highlighted control. " : target().hint + " ") + (target().value ? "Try “" + Object.values(target().value).join(" / ") + "”" : "")) : ""}
@@ -919,13 +965,15 @@ function knowledge() {
     const next = nextId(),
       award = complete(pathOf(lab.id));
     return `<div class="card check done">${badge(pathOf(lab.id))}<h2>${total() === 30 ? "QLearn Legend!" : award ? paths[pathOf(lab.id)][3] + "!" : "Skill demonstrated!"}</h2><h3>${l.title}</h3>
+ ${rewardArt.reaction(5) ? `<b>${rewardArt.reaction(5)}</b>` : ""}
  <p>${l.reason}</p>${lab.repeat ? '<p class="gain">Already mastered · great revision!</p>' : payout(lab.reward)}
+ ${(lab.unlockedRewards || []).map((x) => `<p class="rpUnlock">${ico("Gift", 17)} Unlocked · ${x.name}</p>`).join("")}
  <p class="resultSummary">${ico("CircleCheck", 17)} Independent · ${skillXP(lab.id)} XP for this skill</p>
  ${award && tab < 2 ? note("QLearn " + paths[tab + 1][0] + " unlocked!", "positive") : ""}
  <div class="actions">${lab.test !== null && lab.test + 1 < tests.length ? btn("skills", "View skills", "secondary") + btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("skills", lab.repeat ? "View skills" : "See next skill " + nextArrow, "primary") : btn("skills", "View skills", "secondary") + btn("achievements", "View achievements " + nextArrow, "primary")}</div>
  ${lab.returning ? `<div id="stayResult">Returning to skills… ${btn("stay", "Stay here", "link")}</div>` : ""}</div>`;
   }
-  return `<div class="card check">${art()}<strong>Knowledge check</strong><h2>${l.question}</h2>
+  return `<div class="card check">${rewardArt.buddy()}<strong>Knowledge check</strong><h2>${l.question}</h2>
  ${[0, 1, 2].map((i) => btn("answer" + i, ico(lab.failed === i ? "CircleAlert" : "Circle") + l.answers[(i - correct + 3) % 3], "option" + (lab.failed === i ? " miss" : ""))).join("")}
  ${lab.failed != null ? note("Try again. " + l.reason, "mistakeNote") : ""}</div>`;
 }
@@ -1159,7 +1207,11 @@ function handle(k) {
       lab.repeat = done(lab.id);
       lab.passed = true;
       const before = xp();
+      const lockedRewards = rewardBook.items.filter(
+        (x) => x.unlock && !rewardBook.owns(x),
+      );
       [1, 2, 3].forEach(markStage);
+      lab.unlockedRewards = lockedRewards.filter(rewardBook.owns);
       delete profile.pending[lab.id];
       delete profile.ready[lab.id];
       delete profile.advance[lab.id];
@@ -1181,28 +1233,18 @@ function handle(k) {
     else wrongAction();
     return;
   }
-  if (k.startsWith("buy")) {
-    if (i && !profile.bought.includes(i)) {
-      if (shop[i][1] > coins())
-        return toast(
-          "Complete more skills to earn " +
-            (shop[i][1] - coins()) +
-            " more coins.",
-        );
-      profile.bought.push(i);
-    }
-    profile.theme = i;
-    save();
-    render();
-    toast("Home theme equipped.");
-    return;
-  }
   switch (k) {
     case "home":
     case "skills":
     case "achievements":
     case "rewards":
       navigate(k);
+      break;
+    case "profile":
+      openRewards("profile");
+      break;
+    case "goal":
+      openRewards(rewardBook.wishes()[0]?.id);
       break;
     case "settings":
       settings();

@@ -316,7 +316,7 @@ footer span,
   width: 50%;
   background: url(assets/trail.svg) no-repeat center/contain;
 }
-.trail .art {
+.trail .pal {
   position: absolute;
   top: 51%;
   left: 54%;
@@ -525,18 +525,6 @@ footer .link {
 .gain {
   background: var(--gold);
   color: #805000;
-}
-.theme {
-  display: grid;
-  gap: 14px;
-}
-.theme div {
-  text-align: center;
-  padding: 10px;
-  border-radius: 12px;
-}
-.theme img {
-  height: 104px;
 }
 dialog {
   width: min(460px, 95%);
@@ -957,7 +945,7 @@ dialog .actions {
     width: 42%;
     background-size: cover;
   }
-  .trail .art {
+  .trail .pal {
     width: 78px;
     left: 48%;
   }
@@ -1028,6 +1016,14 @@ dialog .actions {
   }
 }
 @media (max-width: 414px) {
+  .stats {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+  .stats span {
+    gap: 4px;
+    padding: 0 6px;
+  }
   .hero .actions button {
     flex: 1;
     font-size: 13px;
@@ -1043,7 +1039,7 @@ dialog .actions {
   .trail {
     height: 82px;
   }
-  .trail .art {
+  .trail .pal {
     width: 66px;
   }
   .top button {
@@ -1179,7 +1175,7 @@ dialog .actions {
   transform: translateX(-50%);
   pointer-events: none;
 }
-#success span,
+#success > span:not(.rpSpark),
 #mistake span {
   display: flex;
   align-items: center;
@@ -1237,10 +1233,10 @@ dialog .actions {
   body:not(.still) #mistake span {
     animation: retry-step 1.5s both;
   }
-  body:not(.still) #success span {
+  body:not(.still) #success > span:not(.rpSpark) {
     animation: correct-step 1.5s both;
   }
-  body:not(.still) #success span::after {
+  body:not(.still, .customEffect) #success > span:not(.rpSpark)::after {
     content: "";
     position: absolute;
     inset: 50% auto auto 50%;

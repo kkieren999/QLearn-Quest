@@ -59,7 +59,10 @@ with sync_playwright() as pw:
     page.reload()
     assert page.evaluate('[total(),xp(),coins()]')==[30,3000,600]
     click('rewards')
-    click('buy2')
+    page.click('[data-item="theme2"]')
+    page.click('[data-action="buy"]')
+    assert page.evaluate('[profile.theme,coins()]')==[0,560]
+    page.click('[data-action="equip"]')
     page.reload()
     assert page.evaluate('[profile.theme,coins()]')==[2,560]
     assert not errors,errors
