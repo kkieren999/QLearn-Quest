@@ -132,7 +132,7 @@ header {
 .between,
 .top,
 .stats,
-.stats span,
+.stats button,
 .pathHead,
 .tabs,
 .record,
@@ -247,19 +247,29 @@ footer span,
   padding: 0 5px;
   white-space: nowrap;
 }
-.stats span {
+.stats button {
+  position: relative;
+  font: inherit;
   padding: 0 16px;
-  height: 19px;
+  height: 100%;
+  border-radius: 12px;
 }
-.stats span + span {
+.stats button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 19px;
   border-left: 1px solid var(--line);
 }
-.stats span:first-child svg,
+.stats button:hover {
+  color: var(--purple);
+}
+.stats button:first-child svg,
 .reward svg:is(.labBar *) {
   fill: #ffbf47;
   color: #df8f00;
 }
-.stats span:nth-child(2) svg {
+.stats button:nth-child(2) svg {
   fill: var(--mint);
   color: #066a60;
 }
@@ -507,15 +517,11 @@ footer .link {
   padding: 5px;
   border-radius: 10px;
 }
-.record,
+dialog .record,
 .switch {
   padding: 13px 4px;
   border-bottom: 1px solid var(--line);
   font-weight: 500;
-}
-.record small {
-  margin-left: auto;
-  white-space: nowrap;
 }
 .milestone {
   background: var(--bg);
@@ -901,7 +907,7 @@ dialog .actions {
     height: 37px;
     font-size: 13px;
   }
-  .stats span {
+  .stats button {
     padding: 0 12px;
   }
   .brand {
@@ -1020,7 +1026,7 @@ dialog .actions {
     padding: 0 2px;
     font-size: 12px;
   }
-  .stats span {
+  .stats button {
     gap: 4px;
     padding: 0 6px;
   }
@@ -1075,7 +1081,7 @@ dialog .actions {
   }
 }
 
-/* Score feedback and skills passport */
+/* Score feedback */
 .payout {
   display: flex;
   flex-wrap: wrap;
@@ -1111,35 +1117,12 @@ dialog .actions {
     transform: translateY(6px) scale(0.94);
   }
 }
-.resultSummary,
-.passport .passed {
+.resultSummary {
   color: #07675c;
   font-weight: 600;
 }
 .resultSummary svg {
   vertical-align: -3px;
-}
-.passport h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.passport .badge {
-  width: 40px;
-  height: 40px;
-}
-.passport .record {
-  font-size: 14px;
-  justify-content: space-between;
-}
-.passport .record:last-child {
-  border: 0;
-}
-.passport small {
-  text-align: right;
-}
-.passport .supported {
-  color: #88550a;
 }
 .helpNote {
   font-size: 13px;
@@ -1148,9 +1131,6 @@ dialog .actions {
   margin-top: 10px;
 }
 @media (max-width: 935px) {
-  .passport {
-    grid-template-columns: 1fr !important;
-  }
   .coach .end p {
     display: block;
     font-size: 14px;

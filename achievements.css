@@ -1,0 +1,274 @@
+/* Pathway awards, collection links and the skills passport. */
+.awards .pathwayAward {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 12px;
+  padding: 24px;
+}
+.pathwayAward .badge {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto;
+}
+.pathwayAward h2,
+.passportHeading h2 {
+  font-weight: 650;
+}
+.pathwayAward p {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.pathwayAward.awarded {
+  border: 2px solid var(--fill);
+}
+.pathwayAward.t1 {
+  --fill: var(--mint);
+}
+.pathwayAward .primary {
+  background: var(--mint);
+  color: var(--ink);
+}
+.pathwayAward .primary:hover {
+  background: #21cfb0;
+}
+.pathwayAward .meter {
+  margin: auto 0 0;
+  --fill: var(--mint);
+}
+.pathwayAward .meter div {
+  transform-origin: left;
+  animation: fillAward 0.55s ease-out;
+}
+@keyframes fillAward {
+  from {
+    transform: scaleX(0);
+  }
+}
+.pathwayAward .tiny {
+  font:
+    600 12px/1.4 Mono,
+    monospace;
+  color: inherit;
+  margin-top: -8px;
+}
+.pathwayAward .tiny span {
+  font-family: Inter, sans-serif;
+  color: var(--muted);
+}
+.pathwayAward button {
+  min-height: 44px;
+  font-size: 15px;
+}
+.pathwayAward .pale {
+  color: var(--deep);
+  background: #efebff;
+}
+.awardLinks {
+  margin-top: 20px;
+}
+.awardLinks .card {
+  padding: 16px;
+  gap: 12px;
+  min-height: 96px;
+}
+.awardLinks .mascot {
+  width: 68px;
+  margin: -6px;
+}
+.awardLinks .rpIdentity {
+  --size: 42px;
+  position: relative;
+  padding: 10px;
+  flex: none;
+}
+.awardLinks .rpIdentity b {
+  display: none;
+}
+.awardLinks .rpBadge {
+  position: absolute;
+  bottom: 0;
+  right: -3px;
+}
+.awardLinks .rpBadge svg {
+  width: 22px;
+  height: 22px;
+}
+.awardLinks .sub {
+  overflow-wrap: anywhere;
+}
+.passportHeading {
+  margin: 32px 0 20px;
+}
+.passportHeading p {
+  max-width: 760px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.passport {
+  align-items: start;
+}
+.passport h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.passport .badge {
+  width: 32px;
+  height: 32px;
+}
+.passport .record {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+  justify-content: space-between;
+  font:
+    600 14px/1.4 Inter,
+    sans-serif;
+  gap: 4px;
+}
+.passport small {
+  flex: none;
+  padding: 4px;
+  color: var(--muted);
+  text-align: right;
+  line-height: 1.35;
+}
+.passport small svg {
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+.passport small span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.passport .passed {
+  color: #07675c;
+  background: #e2faf5;
+  border-radius: 8px;
+  text-align: center;
+}
+#app.night .passport .passed {
+  background: #164445;
+}
+.passport .supported {
+  color: #88550a;
+}
+@media (max-width: 1100px) {
+  .awards .pathwayAward {
+    padding: 16px;
+  }
+  .pathwayAward h2 {
+    font-size: 21px;
+  }
+  .grid.passport {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .awardLinks {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 741px) and (max-width: 935px) {
+  .grid.awards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pathwayAward h2 {
+    font-size: 19px;
+  }
+  .pathwayAward .badge {
+    width: 70px;
+    height: 70px;
+  }
+  .pathwayAward button {
+    padding-inline: 6px;
+  }
+  .pathwayAward p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 740px) {
+  .grid.awards,
+  .grid.duo.awardLinks,
+  .grid.passport {
+    grid-template-columns: 1fr;
+  }
+  .pathwayAward .badge {
+    width: 72px;
+    height: 72px;
+  }
+  .awardLinks .card {
+    min-height: 82px;
+    padding: 12px;
+  }
+}
+/* Preview, print and PDF share the same landscape artwork. */
+#certificateName label {
+  font-size: 14px;
+  font-weight: 600;
+}
+#recipient {
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid var(--muted);
+}
+#namePrivacy {
+  font-size: 14px;
+}
+#certificateName button {
+  width: 100%;
+}
+#modal:has(#certificateName) .actions {
+  display: none;
+}
+.certificate {
+  margin: auto;
+  padding: 20px 16px;
+  text-align: center;
+}
+.certificate h1 {
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+#certCanvas {
+  display: block;
+  width: min(100%, 1040px, 110vh);
+  height: auto;
+  margin: auto;
+  box-shadow: 0 6px 28px #19193220;
+}
+.certificate .actions {
+  margin-top: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.certificate .secondary {
+  border: 1px solid var(--line);
+}
+@page achievement {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  body:has(.certificate) {
+    page: achievement;
+  }
+  body:has(.certificate) > :not(#app),
+  .certificate > :not(canvas) {
+    display: none !important;
+  }
+  .certificate {
+    padding: 0;
+  }
+  #certCanvas {
+    width: 100%;
+    max-height: 100vh;
+    box-shadow: none;
+  }
+}

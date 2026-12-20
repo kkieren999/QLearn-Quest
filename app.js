@@ -24,6 +24,7 @@ const key = "qlearn-quest-v1";
 function blank() {
   return {
     progress: {},
+    awards: {},
     supported: {},
     mastered: {},
     pending: {},
@@ -137,6 +138,17 @@ function loadProfile() {
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw Error("Invalid save");
     profile = restoreProfile(data);
+    // A date is optional on older saves. Only completed skills grant an award.
+    paths.forEach((_, t) => {
+      const date = data.awards?.[t];
+      if (
+        complete(t) &&
+        Number.isInteger(date) &&
+        date > 0 &&
+        date <= 8640000000000000
+      )
+        profile.awards[t] = date;
+    });
     rewardBook.restore(data);
     if (!data.advance) save();
   } catch {
@@ -223,7 +235,11 @@ const brand = () =>
     'aria-label="QLearn Quest home"',
   );
 const stats = () =>
-  `<div class="stats"><span>${ico("Zap", 21)} ${xp()} XP</span><span>${ico("CircleCheck", 20)} ${total()} skill${total() === 1 ? "" : "s"}</span><span><i>★</i> ${coins()} coins</span></div>`;
+  `<div class="stats">
+  ${btn("achievements", ico("Zap", 21) + ` ${xp()} XP`, "", 'title="See achievements"')}
+  ${btn("achievements", ico("CircleCheck", 20) + ` ${total()} skill${total() === 1 ? "" : "s"}`, "", 'title="Skills completed"')}
+  ${btn("rewards", `<i aria-hidden="true">★</i> ${coins()} coins`, "", 'title="Spend coins"')}
+  </div>`;
 const meter = (n, max) =>
   `<div class="meter"><div style="width:${(n / max) * 100}%"></div></div><div class="between tiny"><span>${n} / ${max} skills</span>${Math.round((n / max) * 100)}%</div>`;
 const nextArrow = ico("ArrowRight", 17);
@@ -354,7 +370,7 @@ function render() {
           : "Welcome to QLearn Quest!",
     skills: "Your skills",
     mastery: "My mastery",
-    achievements: "Your achievements",
+    achievements: "Achievements",
   }[route];
   document.title = "QLearn Quest · " + title;
   app.innerHTML = `<header><div class="wrap bar">${brand()}<nav class="top">${nav.map(([k, i, n]) => btn(k, ico(i) + n, k === route ? "active" : "", k === route ? 'aria-current="page"' : "")).join("")}</nav><div class="actions">${btn("rewards", ico("Gift") + "Rewards", "reward")}${iconBtn("settings", "Settings", "Settings")}</div></div></header>
@@ -366,21 +382,21 @@ function rewardSummary() {
   const goal = rewardBook.wishes()[0];
   const left = goal && Math.max(0, goal.price - coins());
   const personalised =
-    profile.nickname ||
-    profile.portrait !== "pip" ||
-    rewardBook.items.some(
-      (x) => x.category === "Profile" && rewardBook.active(x),
-    );
-  if (!goal && !personalised && route !== "achievements") return "";
-  const identity =
-    personalised || route === "achievements"
-      ? btn(
-          "profile",
-          rewardArt.identity() + ico("Pencil", 16),
-          "rpEdit",
-          `aria-label="Edit profile for ${esc(profile.nickname || "Learner")}"`,
-        )
-      : "";
+    route === "home" &&
+    (profile.nickname ||
+      profile.portrait !== "pip" ||
+      rewardBook.items.some(
+        (x) => x.category === "Profile" && rewardBook.active(x),
+      ));
+  if (!goal && !personalised) return "";
+  const identity = personalised
+    ? btn(
+        "profile",
+        rewardArt.identity() + ico("Pencil", 16),
+        "rpEdit",
+        `aria-label="Edit profile for ${esc(profile.nickname || "Learner")}"`,
+      )
+    : "";
   const saving = goal
     ? btn(
         "goal",
@@ -390,7 +406,7 @@ function rewardSummary() {
         "rpGoal",
       )
     : "";
-  return `<div class="rpSummary">${identity}${saving}${route === "achievements" ? btn("rewards", ico("Gift") + "Rewards shop", "pale") : ""}</div>`;
+  return `<div class="rpSummary">${identity}${saving}</div>`;
 }
 function homePage() {
   const next = nextId();
@@ -452,7 +468,7 @@ function skillPage() {
   return `<nav class="tabs" aria-label="Pathways">${paths.map(([name], i) => btn("tab" + i, badge(i) + "QLearn " + name + (!unlocked(i) ? ico("Lock", 14) : ""), "t" + i + (i === tab ? " selected" : ""), `aria-pressed="${i === tab}"`)).join("")}</nav>
  <div class="between heading"><div><h2>QLearn ${paths[tab][0]} · ${count(tab)} / ${ids(tab).length}</h2><p>${hint}</p>
  <p>★ With support · ★★ Proficient after the check · ★★★ Mastered after a full replay without help and another passed check.</p></div>
- ${!open ? btn("tab" + pathOf(next), "Go to " + paths[pathOf(next)][0] + nextArrow, "primary") : tab === 0 && !complete(0) ? btn("diagnostic", "Skills check " + ico("Target"), "pale") : ""}</div>
+ ${!open ? btn("tab" + pathOf(next), "Go to " + paths[pathOf(next)][0] + nextArrow, "primary") : tab === 0 && !complete(0) ? btn("diagnostic", "Skills check " + ico("Target"), "pale") : certificateButton(tab)}</div>
  <div class="grid skillGrid">${ids(tab).map(skillCard).join("")}</div>`;
 }
 function celebrateUnlock(card) {
@@ -510,34 +526,6 @@ function revealSkill(id) {
   };
   veil.addEventListener("animationend", clearVeil);
   veil.addEventListener("animationcancel", clearVeil);
-}
-function achievementsPage() {
-  return `${rewardSummary()}<div class="grid">${paths.map(([title, , , award], i) => `<section class="card path t${i}"><span class="pathHead">${badge(i)}<span><b>${award}</b><span class="sub">${complete(i) ? "Earned" : "Complete " + title}</span></span>${ico(complete(i) ? "Check" : "Lock")}</span>${meter(count(i), ids(i).length)}</section>`).join("")}</div>
- <h2 class="heading">Milestones</h2><div class="grid">${[
-   ["Flag", "First steps", "Complete your first skill", total() > 0],
-   ["FileCheck2", "Handed in", "Verify your first submission", done(12)],
-   ["Users", "Team player", "Work in a shared file", done(28)],
-   ["KeyRound", "Problem solver", "Troubleshoot an upload", done(29)],
-   ["Award", "Top of the class", "Earn 1,400 XP", xp() >= 1400],
-   ["Trophy", "QLearn Legend", "Complete all 30 skills", total() === 30],
- ]
-   .map(
-     ([icon, title, text, earned]) =>
-       `<div class="card pathHead"><span class="milestone ${earned ? "earned" : ""}">${ico(icon, 30)}</span><span><b>${title}</b><span class="sub">${text}</span></span>${ico(earned ? "CircleCheck" : "Lock")}</div>`,
-   )
-   .join("")}</div>
- <h2 class="heading">My skills passport</h2><p>${scoringText}</p>
- <div class="grid passport">${paths
-   .map(
-     ([name], t) =>
-       `<section class="card t${t}"><h3>${badge(t)} QLearn ${name}</h3>${ids(t)
-         .map(
-           (id) =>
-             `<div class="record"><span>${lessons[0][id - 1].title}</span><small class="${done(id) ? "passed" : pending(id).length ? "supported" : ""}">${statusLabel(id)}<br>${skillXP(id)} XP</small></div>`,
-         )
-         .join("")}</section>`,
-   )
-   .join("")}</div>`;
 }
 function navigate(to, explicitTab = false) {
   if (to === "mastery") masteryFilter = 0;
@@ -988,7 +976,7 @@ function knowledge() {
  ${(lab.unlockedRewards || []).map((x) => `<p class="rpUnlock">${ico("Gift", 17)} Unlocked · ${x.name}</p>`).join("")}
  <p class="resultSummary">${ico("CircleCheck", 17)} ${statusLabel(lab.id)} · ${skillXP(lab.id)} XP for this skill</p>
  ${award && tab < 2 ? note("QLearn " + paths[tab + 1][0] + " unlocked!", "positive") : ""}
- <div class="actions">${lab.test !== null && lab.test + 1 < tests.length ? btn("skills", "View skills", "secondary") + btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("skills", lab.repeat ? "View skills" : "See next skill " + nextArrow, "primary") : btn("skills", "View skills", "secondary") + btn("achievements", "View achievements " + nextArrow, "primary")}</div>
+ <div class="actions">${award && !lab.repeat ? certificateButton(tab, "Get my certificate") : ""}${lab.test !== null && lab.test + 1 < tests.length ? btn("skills", "View skills", "secondary") + btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("skills", lab.repeat ? "View skills" : "See next skill " + nextArrow, "primary") : btn("skills", "View skills", "secondary") + btn("achievements", "View achievements " + nextArrow, "primary")}</div>
  ${lab.returning ? `<div id="stayResult">Returning to skills… ${btn("stay", "Stay here", "link")}</div>` : ""}</div>`;
   }
   return `<div class="card check">${rewardArt.buddy()}<strong>Knowledge check</strong><h2>${l.question}</h2>
@@ -1291,6 +1279,7 @@ function handle(k) {
     const stage = done(i) ? 1 : pending(i).length ? 2 : profile.ready[i] != null ? 3 : 1;
     return start(i, stage);
   }
+  if (k.startsWith("certificate")) return requestCertificate(i);
   if (k.startsWith("tab")) {
     tab = i;
     navigate("skills", true);
@@ -1335,6 +1324,7 @@ function handle(k) {
         (x) => x.unlock && !rewardBook.owns(x),
       );
       [1, 2, 3].forEach(markStage);
+      if (!lab.repeat && complete(tab)) profile.awards[tab] = Date.now();
       lab.unlockedRewards = lockedRewards.filter(rewardBook.owns);
       delete profile.pending[lab.id];
       delete profile.ready[lab.id];
@@ -1377,7 +1367,7 @@ function handle(k) {
     case "reset":
       popup(
         "Reset this browser?",
-        "<p>This removes all QLearn Quest progress, settings and purchases from this browser.</p>",
+        "<p>This removes all QLearn Quest progress, earned certificates, settings and purchases from this browser.</p>",
         btn("close", "Cancel", "secondary") +
           btn("erase", "Reset everything", "danger"),
       );

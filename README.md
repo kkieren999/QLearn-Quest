@@ -61,6 +61,14 @@ Existing completions are upgraded to 100 XP. Previous partial XP counts towards 
 
 The activities teach specific routes through a simplified interface. Some tasks require a particular sequence. The simulator checks actions and basic form completion. It does not assess the meaning of written answers. School settings, labels, integrations and assignment rules vary. Read aloud uses browser speech synthesis if available, with visual highlighting as a fallback.
 
+## Achievements
+
+Open **Achievements** to see progress across all three pathways. **View skills** takes you to the selected pathway. The skills passport lists each skill’s current status, star rating and earned XP. The six QLearn Quest milestones appear below the passport. The two shortcut cards open the rewards shop and the nickname and avatar editor.
+
+Pass all 12 knowledge checks in **QLearn Essentials** or **QLearn Proficiency** to earn that pathway’s certificate. The six **QLearn Mastery** skills earn the QLearn Master badge. Two stars per skill are enough for each award. Replays can earn a third star without changing the original award date.
+
+Select **Get certificate**, enter a name and preview the result. You can edit the name, print the certificate or download a one-page landscape A4 PDF. The name stays out of the saved profile and the filename. Existing completions qualify automatically. If an older save has no completion date, its certificate uses the day you generate it as the issue date.
+
 ## Rewards shop
 
 Open **Rewards** from the learning hub or select the gift icon during **Let me try** or a challenge. Close the shop to resume the same step with your practice work intact.
@@ -91,6 +99,7 @@ Open http://127.0.0.1:8173/ in a browser. GitHub Pages can serve the root of mai
 - **student.js** and **student.css** provide student views for the course drawer, calendar, inbox, files, announcements, collaborations and quizzes.
 - **canvas.js** renders the school navigation, dashboard, course pages and assignment controls.
 - **app.js** manages pathways, coaching, checks, progress and rewards.
+- **achievements.js** and **achievements.css** provide the pathway awards, skills passport, milestones and local certificate preview, print and PDF export.
 - **rewards.js** defines the catalogue, ownership rules and coin balance. **shop.js** manages the shop, previews and profile editor. **reward-art.js** and **rewards.css** draw and style the rewards.
 - **style.css** and **sim.css** style the learning hub and school respectively.
 
@@ -101,6 +110,7 @@ python tests/journey.py
 python tests/unlocks.py
 python tests/recovery.py
 python tests/scoring.py
+python tests/achievements.py
 python tests/rewards.py
 python tests/feedback.py
 python tests/canvas_ui.py
@@ -115,7 +125,7 @@ For the optional accessibility scan, set `AXE_JS` to the path of a local copy of
 
 ## References and credits
 
-- The rewards shop design and buddy artwork come from [Ctrl Academy](https://github.com/kkieren999/Ctrl-Academy).
+- The rewards shop, buddy artwork, achievements layout and certificate design are adapted from [Ctrl Academy](https://github.com/kkieren999/Ctrl-Academy).
 - [Queensland Department of Education QLearn overview](https://education.qld.gov.au/curriculums/qlearn)
 - [Canvas LMS Student Guide](https://community.instructure.com/en/instructure/kb/canvas-lms-student-guide)
 - [Brisbane School of Distance Education student resources](https://brisbanesde.eq.edu.au/support-and-resources/parent-resources/qlearn)
