@@ -20,6 +20,16 @@ Skill 01 is open at the start. Pass each knowledge check to open the next card. 
 
 Completed cards stay open for replay. Existing saves with gaps keep their achievements. The first unfinished skill is always the next one available. Free practice remains open and unscored.
 
+## Flexible routes and mastery
+
+In skills 12–17, find the named assignment via Dashboard To Do, the To Do list, a Calendar event, Modules or Assignments. You can also open the course from the Courses drawer. Navigation along these routes is unscored until you reach a checkpoint. Hints return you to the standard route. The required work, submission and receipt steps stay in place. Demonstrations, targeted retries and lessons teaching a specific route still follow the prescribed steps.
+
+- ★ With support means you finished practice using help and have steps to retry.
+- ★★ Proficient means you demonstrated the required steps and passed the knowledge check. Existing completions retain this level.
+- ★★★ Mastered means you subsequently replayed the full skill without hints or demonstrations and passed its check again. Self-correction is allowed. Assisted replays keep your previous level.
+
+Mastery is stored on this device alongside skill progress. Replays do not award extra XP or coins. Proficiency is enough to unlock the next skill.
+
 ## Practice views
 
 Open **Practice QLearn** to use the six student courses. **Instructor dashboard** switches to a separate nine-course practice school. Open **MAT07D_2026** and choose **Student View** for the mathematics example. The magenta bar lets you reset the test student or leave the preview without changing the instructor or normal student session. In the instructor school, the second Essential Mathematics class contains the draft submission example.
@@ -80,6 +90,7 @@ python tests/canvas_ui.py
 python tests/student_ui.py
 python tests/regressions.py
 python tests/layout.py
+python tests/mastery.py
 ```
 
 For the optional accessibility scan, set `AXE_JS` to the path of a local copy of axe-core's `axe.min.js` before running `tests/layout.py`. The app does not load this library. See [the project audit](AUDIT.md) for testing scope and follow-up work.

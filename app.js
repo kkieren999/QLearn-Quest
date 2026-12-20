@@ -25,6 +25,7 @@ function blank() {
   return {
     progress: {},
     supported: {},
+    mastered: {},
     pending: {},
     ready: {},
     advance: {},
@@ -71,7 +72,10 @@ function restoreProfile(prior) {
       : [];
     if (parts.length) result.progress[id] = parts;
     if (prior.supported?.[id] === true) result.supported[id] = true;
-    if (parts.includes(3)) continue;
+    if (parts.includes(3)) {
+      if (prior.mastered?.[id] === true) result.mastered[id] = true;
+      continue;
+    }
     const queue = prior.pending?.[id];
     if (Array.isArray(queue)) {
       const valid = queue.filter(
@@ -182,9 +186,9 @@ const xp = () => lessons[0].reduce((sum, _, i) => sum + skillXP(i + 1), 0);
 const pending = (id) => profile.pending[id] || [];
 const statusLabel = (id) =>
   done(id)
-    ? "Independent"
+    ? profile.mastered[id] ? "★★★ Mastered" : "★★ Proficient"
     : pending(id).length
-      ? "With support"
+      ? "★ With support"
       : profile.ready[id] != null
         ? "Check ready"
         : progress(id).length
@@ -353,7 +357,7 @@ function homePage() {
   const next = nextId();
   const resume = (xp() || progress(next).length) && next;
   return `<section class="hero"><div><h2>QLearn <em>Quest.</em></h2><h3>Explore. Practise. Master.</h3>
- <p>${resume ? "Up next · " + lessons[0][next - 1].title + ". Pick up where you left off in your practice school." : total() === 30 ? "You’ve mastered all 30 skills. Revisit a lesson or explore the practice school." : "Start with your first QLearn skill. Complete each skill to unlock the next one."}</p>
+ <p>${resume ? "Up next · " + lessons[0][next - 1].title + ". Pick up where you left off in your practice school." : total() === 30 ? "You’ve completed all 30 skills. Revisit a lesson or explore the practice school." : "Start with your first QLearn skill. Complete each skill to unlock the next one."}</p>
  <div class="actions">${resume ? btn(profile.reveal === next ? "skills" : "start" + next, "Continue learning " + nextArrow, "primary") + btn("skills", "View skills " + ico("BookOpen", 17), "secondary") : total() === 30 ? btn("achievements", "View achievements " + nextArrow, "primary") + btn("free", "Practice QLearn", "secondary") : btn("start1", "Start learning " + nextArrow, "primary") + btn("diagnostic", "Try the skills check " + ico("Target", 17), "secondary")}</div></div>
  <div class="trail">${art()}</div></section>
  <div class="between heading"><h2>Your pathways</h2>${btn("skills", "View all skills " + nextArrow, "link")}</div>
@@ -369,9 +373,9 @@ function skillCard(id) {
   const status = locked
     ? ico("Lock", 14) + " Locked"
     : completed
-      ? ico("CircleCheck", 15) + " Independent"
+      ? statusLabel(id)
       : pending(id).length
-        ? pending(id).length + " to retry"
+        ? "★ " + pending(id).length + " to retry"
         : profile.ready[id] != null
           ? "Check ready"
           : "Up next";
@@ -405,7 +409,8 @@ function skillPage() {
       ? "Complete each skill and its knowledge check to unlock the next card."
       : "Finish QLearn " + paths[tab - 1][0] + " to unlock this pathway.";
   return `<nav class="tabs" aria-label="Pathways">${paths.map(([name], i) => btn("tab" + i, badge(i) + "QLearn " + name + (!unlocked(i) ? ico("Lock", 14) : ""), "t" + i + (i === tab ? " selected" : ""), `aria-pressed="${i === tab}"`)).join("")}</nav>
- <div class="between heading"><div><h2>QLearn ${paths[tab][0]} · ${count(tab)} / ${ids(tab).length}</h2><p>${hint}</p></div>
+ <div class="between heading"><div><h2>QLearn ${paths[tab][0]} · ${count(tab)} / ${ids(tab).length}</h2><p>${hint}</p>
+ <p>★ With support · ★★ Proficient after the check · ★★★ Mastered after a full replay without help and another passed check.</p></div>
  ${!open ? btn("tab" + pathOf(next), "Go to " + paths[pathOf(next)][0] + nextArrow, "primary") : tab === 0 && !complete(0) ? btn("diagnostic", "Skills check " + ico("Target"), "pale") : ""}</div>
  <div class="grid skillGrid">${ids(tab).map(skillCard).join("")}</div>`;
 }
@@ -817,6 +822,9 @@ function coach() {
     ? ""
     : review
       ? reviewPrompt()
+      : findingAssignment() && !hint
+        ? "Open “" + courses[lab.variant].task + "” in " + courses[lab.variant].name +
+          ". Try To Do, Calendar, Modules or Assignments."
       : demo || guide
         ? target().hint
         : l.goal;
@@ -919,8 +927,8 @@ function knowledge() {
     const next = nextId(),
       award = complete(pathOf(lab.id));
     return `<div class="card check done">${badge(pathOf(lab.id))}<h2>${total() === 30 ? "QLearn Legend!" : award ? paths[pathOf(lab.id)][3] + "!" : "Skill demonstrated!"}</h2><h3>${l.title}</h3>
- <p>${l.reason}</p>${lab.repeat ? '<p class="gain">Already mastered · great revision!</p>' : payout(lab.reward)}
- <p class="resultSummary">${ico("CircleCheck", 17)} Independent · ${skillXP(lab.id)} XP for this skill</p>
+ <p>${l.reason}</p>${lab.repeat ? '<p class="gain">Revision complete · XP unchanged</p>' : payout(lab.reward)}
+ <p class="resultSummary">${ico("CircleCheck", 17)} ${statusLabel(lab.id)} · ${skillXP(lab.id)} XP for this skill</p>
  ${award && tab < 2 ? note("QLearn " + paths[tab + 1][0] + " unlocked!", "positive") : ""}
  <div class="actions">${lab.test !== null && lab.test + 1 < tests.length ? btn("skills", "View skills", "secondary") + btn("test" + (lab.test + 1), "Continue check " + nextArrow, "primary") : next ? btn("skills", lab.repeat ? "View skills" : "See next skill " + nextArrow, "primary") : btn("skills", "View skills", "secondary") + btn("achievements", "View achievements " + nextArrow, "primary")}</div>
  ${lab.returning ? `<div id="stayResult">Returning to skills… ${btn("stay", "Stay here", "link")}</div>` : ""}</div>`;
@@ -932,6 +940,10 @@ function knowledge() {
 // Restore the context of a lesson step after a panel was dismissed.
 // This never performs the assessed action or rewrites the student's work.
 function showStepContext() {
+  if (lab.route) {
+    sim = lab.route;
+    lab.route = null;
+  }
   const k = target()?.key;
   if (!k) return;
   if (k === "notifications") sim.drawer = "account";
@@ -963,6 +975,43 @@ function demoNext() {
   const step = target();
   if (step.value) Object.assign(sim.draft, step.value);
   act(step.key, true);
+}
+// Only replace the opening navigation sequence. Later steps (including
+// file selection and the receipt), route-specific lessons and retries stay exact.
+function findingAssignment() {
+  if (!lab.id || lab.review || ![1, 2].includes(lab.stage) || lab.step >= 3)
+    return false;
+  const steps = skill().steps;
+  return steps[0].key === "course" + lab.variant &&
+    steps[1]?.key === "assignments" && steps[2]?.key === "task";
+}
+function assignmentRoute(k) {
+  if (!findingAssignment()) return false;
+  const course = lab.variant;
+  const direct = k === "todo" + course ||
+    (k === "openTask" && sim.event === course) ||
+    (["task", "annTask"].includes(k) && sim.c === course);
+  const exploring = ["dash", "courses", "all", "todo", "calendar",
+    "course" + course, "filterAll", "filter" + course, "event" + course].includes(k) ||
+    (sim.c === course && ["home", "modules", "week2", "announcements",
+      "news", "assignments"].includes(k));
+  if (!direct && !exploring) return false;
+  if (!lab.route && k === target().key) return false;
+  // Remember the last standard location for hints and demonstrations.
+  lab.route ??= structuredClone(sim);
+  simulate(k);
+  lab.wrong = "";
+  lab.hint = false;
+  if (direct && sim.page === "task" && sim.c === course) {
+    lab.route = null;
+    lab.step = 3;
+    if (lab.step === skill().steps.length) finish();
+    renderLab();
+    correctAction();
+  } else {
+    renderLab();
+  }
+  return true;
 }
 function act(k, auto = false) {
   clearFeedback();
@@ -1023,24 +1072,7 @@ function act(k, auto = false) {
     toast("Choose Back to task to try again.");
     return;
   }
-  // Direct Dashboard links are also valid routes to an assignment.
-  if (
-    lab.stage === 2 &&
-    !lab.review &&
-    target().key === "course1" &&
-    sim.page === "dash" &&
-    k === "todo1" &&
-    skill().steps[lab.step + 1]?.key === "assignments" &&
-    skill().steps[lab.step + 2]?.key === "task"
-  ) {
-    simulate(k);
-    lab.step += 3;
-    lab.hint = false;
-    lab.wrong = "";
-    renderLab();
-    correctAction();
-    return;
-  }
+  if (assignmentRoute(k)) return;
   if (k !== target().key) {
     lab.wrong =
       "That’s a different action. Try again" +
@@ -1151,11 +1183,19 @@ function handle(k) {
       ({ lab, sim } = lab.practice);
       for (let n = lab.step; n < watched; n++) lab.helped.add(n);
       renderLab();
-    } else start(lab.id, i, lab.test);
+    } else {
+      // Carry evidence only from this finished run into its own check.
+      const independentReplay = i === 3 && done(lab.id) && lab.finished &&
+        [1, 2].includes(lab.stage) && !lab.review && !lab.helped.size;
+      start(lab.id, i, lab.test);
+      lab.independentReplay = independentReplay;
+    }
     return;
   }
   if (k.startsWith("answer")) {
+    if (lab.passed) return;
     if (i === (lab.id * 7 + 1) % 3) {
+      if (lab.independentReplay) profile.mastered[lab.id] = true;
       lab.repeat = done(lab.id);
       lab.passed = true;
       const before = xp();
